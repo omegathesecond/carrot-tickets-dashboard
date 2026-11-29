@@ -212,3 +212,14 @@ it('reports clipboard failures instead of confirming that the payment number was
   expect(toast.success).not.toHaveBeenCalled();
   expect(apiClient.tagWithdrawals.decide).not.toHaveBeenCalled();
 });
+
+it('shows automatic processing errors and hides every manual payment decision', async () => {
+  row = { ...row, status: 'processing', processingBy: 'admin-1', automation: 'yebopay_mtn',
+    processingError: 'MTN has not confirmed the payment outcome', disbursementId: 'disb-automatic' };
+  page(); fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+  expect(await screen.findByText('Automatic MTN MoMo withdrawal')).toBeTruthy();
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'MTN has not confirmed the payment outcome');
+  expect(screen.queryByRole('button', { name: 'Confirm paid' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reject and release balance' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Start processing' })).toBeNull();
+});
