@@ -223,3 +223,12 @@ it('shows automatic processing errors and hides every manual payment decision', 
   expect(screen.queryByRole('button', { name: 'Reject and release balance' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Start processing' })).toBeNull();
 });
+
+it('allows the normal manual controls after a confirmed automatic handoff', async () => {
+  row = { ...row, status: 'pending', automation: 'yebopay_mtn', processingBy: undefined, manualHandoffAt: '2026-11-30T08:00:00Z', manualHandoffReason: 'HTTP 403: Forbidden', disbursementId: 'failed-auto-attempt' };
+  page();
+  fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+  expect(await screen.findByText('Manual payout required')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start processing' })).toBeTruthy();
+  expect(screen.queryByText('Automatic MTN MoMo withdrawal')).toBeNull();
+});
