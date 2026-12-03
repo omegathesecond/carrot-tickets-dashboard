@@ -1,3 +1,4 @@
+import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
 import type { TagWithdrawalRequest, TagWithdrawalStatus } from '@/types/tagWithdrawal';
 import type { PayoutBank, EventPayoutRequest, EventPayoutOverview, PayoutStatus } from '@/types/eventPayout';
@@ -2093,6 +2094,13 @@ export class ApiClient {
   // Vote endpoints — organizer dashboard's Vote tab (preview before
   // activation, genuine stats/results/song-suggestions once open, and
   // discussion moderation). See EventVoteTab.
+  registration = {
+    get: (id:string) => this.request<{form:RegistrationForm}>(`/tickets/events/${id}/registration-form`),
+    save: (id:string,form:RegistrationForm) => this.request<RegistrationForm>(`/tickets/events/${id}/registration-form`, {method:'PUT',body:JSON.stringify(form)}),
+    records: (id:string,page:number) => this.request<{form:RegistrationForm;total:number;page:number;tickets:Array<{ticketId:string;ticketType:string;status:string;registration:TicketRegistration}>;summary:Array<{_id:{field:string;value:string|number|boolean};count:number}>}>(`/tickets/events/${id}/registrations?page=${page}`),
+    export: (id:string) => this.request<{csv:string}>(`/tickets/events/${id}/registrations/export`),
+  };
+
   vote = {
     saveQuestions: async (eventId: string, questions: VotePreview['settings']): Promise<VotePreview> => {
       return this.request<VotePreview>(`/tickets/events/${eventId}/vote/questions`, { method: 'PUT', body: JSON.stringify({ questions }) });
