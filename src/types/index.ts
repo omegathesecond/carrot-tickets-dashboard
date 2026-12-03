@@ -1,3 +1,4 @@
+import type {RegistrationForm,RegistrationInput} from '@/registration/form';
 export type CashlessFee = { type: 'fixed' | 'percentage'; value: number } | { type: 'tiered'; tiers: Array<{ min: number; max: number | null; fee: number }> };
 import type { DeskTopupMethod, DeskTopupTotals } from '@/lib/deskPaymentMethod';
 export * from './reseller';
@@ -116,6 +117,7 @@ export interface PaymentMethodSettings {
 
 // Event Types
 export interface Event {
+  registrationForm?: RegistrationForm;
   _id: string;
   eventId: string;
   vendorId: string;
@@ -543,6 +545,7 @@ export interface TicketRecipient {
 export type SendChannel = 'sms' | 'email';
 
 export interface SellTicketsRequest {
+  registration?: RegistrationInput;
   eventId: string;
   /** One entry per tier. A single-tier sale is a one-element array. */
   items: Array<{

@@ -1,3 +1,5 @@
+import {RegistrationAttendees,registrationInput} from '@/registration/RegistrationAttendees';
+import {validateAnswers,type Answers} from '@/registration/form';
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
@@ -26,6 +28,7 @@ export function TicketSalesPage() {
   });
   // tier id -> quantity. Box-office staff regularly ring up several tiers for
   // one customer; making that one sale means one payment and one receipt.
+  const [registrationAnswers,setRegistrationAnswers]=useState<Answers[]>([]);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [saleData, setSaleData] = useState<SaleData | null>(null);
@@ -83,6 +86,8 @@ export function TicketSalesPage() {
     .filter((t) => (cart[t._id!] ?? 0) > 0)
     .map((t) => ({ ticketTypeId: t._id!, quantity: cart[t._id!]!, tier: t }));
   const cartQuantity = cartLines.reduce((sum, l) => sum + l.quantity, 0);
+  const registrationCartKey=JSON.stringify([formData.eventId,cart]);
+  useEffect(()=>{setRegistrationAnswers([]);},[registrationCartKey,saleNonce]);
   const cartTotal = cartLines.reduce((sum, l) => sum + l.tier.price * l.quantity, 0);
 
   const setTierQty = (tierId: string, qty: number) =>
@@ -193,7 +198,11 @@ export function TicketSalesPage() {
       toast.error('Add at least one ticket');
       return;
     }
+    const registration=registrationInput(selectedEvent?.registrationForm,cartLines,registrationAnswers);
+    try {if(registration)for(const attendee of registration.attendees)validateAnswers(selectedEvent!.registrationForm!,attendee.answers);}
+    catch(error){toast.error((error as Error).message);return;}
     sellMutation.mutate({
+      registration,
       ...formData,
       items: cartLines.map((l) => {
         const lineRecipients = recipientsForLine(l.ticketTypeId, l.quantity);
@@ -286,6 +295,7 @@ export function TicketSalesPage() {
                 </div>
               )}
 
+              <RegistrationAttendees form={selectedEvent?.registrationForm} lines={cartLines.map(l=>({...l,name:l.tier.name}))} answers={registrationAnswers} onChange={setRegistrationAnswers}/>
               {cartQuantity > 0 && (
                 <div className="space-y-2">
                   <Button type="button" variant="ghost" size="sm" onClick={toggleAssigning}>
