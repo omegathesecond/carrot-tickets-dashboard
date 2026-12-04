@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { Users, UserPlus, CalendarDays, Ticket } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 import { apiClient } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,6 +20,14 @@ function formatDate(value: string | null): string {
 }
 
 export function UsersPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const moderators = useQuery({ queryKey: ['feedModerators'], queryFn: () => apiClient.feedModerators.list(), enabled: !!user?.isSuperAdmin });
+  const updateModerator = useMutation({ mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => apiClient.feedModerators.set(id, enabled),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['feedModerators'] }),
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const [staffSearch, setStaffSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -62,6 +72,16 @@ export function UsersPage() {
         <p className="text-sm text-slate-500">Everyone who has signed up on Carrot Tickets.</p>
       </div>
 
+      {user?.isSuperAdmin && <Card><CardHeader><CardTitle>Feed moderation</CardTitle></CardHeader><CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">Allow selected staff to hide posts from Home and Discover.</p>
+        <Input aria-label="Search staff" placeholder="Search staff" value={staffSearch} onChange={e => setStaffSearch(e.target.value)} />
+        {moderators.isLoading && <p>Loading staff…</p>}
+        {moderators.isError && <p role="alert">Could not load staff permissions.</p>}
+        <div className="max-h-64 overflow-auto space-y-2">{moderators.data?.filter(person => `${person.name} ${person.email ?? ''} ${person.phone ?? ''}`.toLowerCase().includes(staffSearch.toLowerCase())).map(person => <label key={person.id} className="flex items-center justify-between gap-3 text-sm">
+          <span>{person.name} {person.email || person.phone ? `(${person.email || person.phone})` : ''}</span>
+          <input type="checkbox" aria-label={`Allow ${person.name} to hide posts`} checked={person.enabled} disabled={updateModerator.isPending} onChange={e => updateModerator.mutate({ id: person.id, enabled: e.target.checked })} />
+        </label>)}</div>
+      </CardContent></Card>}
       {/* KPI cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard
