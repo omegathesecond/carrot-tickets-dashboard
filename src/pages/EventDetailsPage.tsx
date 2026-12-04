@@ -1,3 +1,4 @@
+import { EventRegistrationTab } from '@/components/EventRegistrationTab';
 import { EventLocationPicker } from '@/components/EventLocationPicker';
 import { parseEventLocation, type LocationDraft } from '@/lib/eventLocation';
 import { Guarantees } from '@/components/Guarantees';
@@ -498,6 +499,7 @@ export function EventDetailsPage() {
     { key: 'guarantee', label: 'Guarantee', icon: Coins, show: user?.userType === 'vendor' && !isAdmin },
     { key: 'analytics', label: 'Analytics', icon: BarChart3, show: true },
     { key: 'vote', label: 'Ask Your Fans', icon: AttendanceStatusIcon, show: true },
+    { key: 'registration', label: 'Registration', icon: AttendanceStatusIcon, show: hasPermission(user, TicketsPermission.EDIT_EVENT) && event.ticketing !== 'external' },
     { key: 'coupons', label: 'Coupons', icon: Gift, show: hasPermission(user, TicketsPermission.EDIT_EVENT) && event.ticketing !== 'external' },
     { key: 'share-earn', label: 'Share&Earn', icon: Gift, show: true },
     { key: 'creator', label: 'Creator', icon: UserCircle, show: true },
@@ -746,6 +748,7 @@ export function EventDetailsPage() {
           </TabsList>
         </div>
 
+        {hasPermission(user, TicketsPermission.EDIT_EVENT) && event.ticketing !== 'external' && <TabsContent value="registration" className="mt-6"><EventRegistrationTab key={id} eventId={id!} event={event}/></TabsContent>}
         <TabsContent value="overview" className="mt-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Event Information */}

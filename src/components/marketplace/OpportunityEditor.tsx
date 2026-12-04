@@ -70,7 +70,7 @@ export function OpportunityEditor({
   initial: Opportunity;
   options: MarketOptions;
   busy: boolean;
-  onSave: (value: Opportunity) => void;
+  onSave: (value: Opportunity, publish: boolean) => void;
   onCancel: () => void;
 }) {
   const [value, setValue] = useState(initial);
@@ -91,6 +91,8 @@ export function OpportunityEditor({
       className="space-y-6 rounded-xl border bg-card p-5 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy) return;
+        const publish = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'publish';
         onSave({
           ...value,
           dates: dates
@@ -102,14 +104,14 @@ export function OpportunityEditor({
             .map((v) => v.trim())
             .filter(Boolean),
           categories: value.categories.filter(Boolean),
-        });
+        }, publish);
       }}
     >
       <h2 className="text-xl font-bold">
         {initial._id ? 'Edit market opportunity' : 'Create market opportunity'}
       </h2>
       <p className="text-sm text-muted-foreground">
-        Save as a draft, then publish when ready. Dates, application scope and
+        Save as a draft or publish now. Dates, application scope and
         commercial terms are locked once an application is submitted.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -430,7 +432,8 @@ export function OpportunityEditor({
         </fieldset>
       ))}
       <div className="flex gap-3">
-        <Button disabled={busy}>{busy ? 'Saving…' : 'Save opportunity'}</Button>
+        <Button type="submit" disabled={busy}>{busy ? 'Saving…' : initial._id ? 'Save opportunity' : 'Save draft'}</Button>
+        {!initial._id && <Button type="submit" value="publish" disabled={busy}>Publish opportunity</Button>}
         <Button
           variant="outline"
           type="button"

@@ -23,7 +23,7 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: writeClipboard } });
   auth.user = { _id: 'admin-1', isSuperAdmin: true, permissions: [], userType: undefined };
   vi.mocked(apiClient.tagWithdrawals.events).mockResolvedValue([{ id: 'event-1', name: 'Festival' }]);
-  row = { _id: 'request-1', eventId: 'event-1', walletId: 'wallet-1', eventName: 'Festival', bandUid: '0ae98d36', amount: 12345,
+  row = { _id: 'request-1', eventId: 'event-1', walletId: 'wallet-1', eventName: 'Festival', bandUid: '0ae98d36', amount: 12345, feeAmount: 0, payoutAmount: 12345,
     currency: 'ZAR', country: 'ZA', method: 'bank_transfer', status: 'pending', destinationSummary: 'Test Bank ••••8901',
     createdAt: '2026-10-29T12:00:00Z', history: [], details: { fullName: 'Attendee', contactPhone: '+26878422613',
       bank: { country: 'South Africa', bank: 'Test Bank', accountHolder: 'Attendee', accountType: 'Savings', branchCode: '123456', accountNumber: '012345678901' } } };
@@ -211,4 +211,24 @@ it('reports clipboard failures instead of confirming that the payment number was
   await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not copy bank account number. Select and copy the number manually.'));
   expect(toast.success).not.toHaveBeenCalled();
   expect(apiClient.tagWithdrawals.decide).not.toHaveBeenCalled();
+});
+
+it('shows automatic processing errors and hides every manual payment decision', async () => {
+  row = { ...row, status: 'processing', processingBy: 'admin-1', automation: 'yebopay_mtn',
+    processingError: 'MTN has not confirmed the payment outcome', disbursementId: 'disb-automatic' };
+  page(); fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+  expect(await screen.findByText('Automatic MTN MoMo withdrawal')).toBeTruthy();
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'MTN has not confirmed the payment outcome');
+  expect(screen.queryByRole('button', { name: 'Confirm paid' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reject and release balance' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Start processing' })).toBeNull();
+});
+
+it('allows the normal manual controls after a confirmed automatic handoff', async () => {
+  row = { ...row, status: 'pending', automation: 'yebopay_mtn', processingBy: undefined, manualHandoffAt: '2026-11-30T08:00:00Z', manualHandoffReason: 'HTTP 403: Forbidden', disbursementId: 'failed-auto-attempt' };
+  page();
+  fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+  expect(await screen.findByText('Manual payout required')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start processing' })).toBeTruthy();
+  expect(screen.queryByText('Automatic MTN MoMo withdrawal')).toBeNull();
 });
