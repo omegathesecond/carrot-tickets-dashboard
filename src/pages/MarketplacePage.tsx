@@ -1,5 +1,5 @@
 import { newOpportunity, certificateLabel } from '@/lib/marketplace';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiClient as api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,8 @@ export function MarketplacePage() {
   const [deadline, setDeadline] = useState('');
   const [paymentDeadline, setPaymentDeadline] = useState('');
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const createdDraftId = useRef('');
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const permitted = user?.userType === 'vendor';
@@ -91,7 +93,9 @@ export function MarketplacePage() {
       setBusy(false);
     }
   }
-  function save(value: Opportunity) {
+  async function save(value: Opportunity, publish: boolean) {
+    if (saving.current) return;
+    saving.current = true;
     const { _id, organiser, status, ...body } = value;
     void organiser;
     void status;
@@ -102,13 +106,34 @@ export function MarketplacePage() {
     const payload = Object.fromEntries(
       keys.map((key) => [key, body[key as keyof typeof body]]),
     );
-    action(async () => {
-      await api.marketplace('/manage/opportunities' + (_id ? '/' + _id : ''), {
-        method: _id ? 'PUT' : 'POST',
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const id = _id || createdDraftId.current;
+      const saved = await api.marketplace<Opportunity>('/manage/opportunities' + (id ? '/' + id : ''), {
+        method: id ? 'PUT' : 'POST',
         body: JSON.stringify(payload),
       });
+      if (!id) {
+        if (!saved?._id) throw new Error('The saved opportunity did not return an ID. Refresh the list before trying again.');
+        createdDraftId.current = saved._id;
+      }
+      if (publish) {
+        await api.marketplace(`/manage/opportunities/${id || createdDraftId.current}/status`, {
+          method: 'PATCH', body: JSON.stringify({ status: 'published' }),
+        });
+      }
+      createdDraftId.current = '';
       setEditing(undefined);
-    }, 'Opportunity saved. Publish it when you’re ready.');
+      setNotice(publish ? 'Opportunity published.' : 'Opportunity saved. Publish it when you’re ready.');
+      setRetry((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Marketplace request failed.');
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   }
   if (!permitted)
     return (
@@ -130,7 +155,7 @@ export function MarketplacePage() {
         </div>
         <Button
           disabled={!options || busy}
-          onClick={() => setEditing(newOpportunity(options!))}
+          onClick={() => { createdDraftId.current = ''; setEditing(newOpportunity(options!)); }}
         >
           Create opportunity
         </Button>
@@ -178,7 +203,7 @@ export function MarketplacePage() {
           options={options}
           busy={busy}
           onSave={save}
-          onCancel={() => setEditing(undefined)}
+          onCancel={() => { if (!saving.current) { createdDraftId.current = ''; setEditing(undefined); setRetry((n) => n + 1); } }}
         />
       ) : null}
       {loading && !opportunities.length ? (

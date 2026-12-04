@@ -46,3 +46,26 @@ it('preserves the linked event and poster when editing an opportunity from the w
   expect(payload).not.toHaveProperty('organiser');
   expect(payload).not.toHaveProperty('status');
 });
+
+it('creates and publishes once, retaining the draft for retry if publication fails', async () => {
+  const options: MarketOptions = { marketTypes: ['Weekly Markets'], availability: [], certificateTypes: [], regions: {} };
+  let rejectPublish = true;
+  marketplace.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (!init) return path === '/options' ? options : { items: [] };
+    if (init.method === 'POST' || init.method === 'PUT') return { _id: 'draft-id' };
+    if (rejectPublish) { rejectPublish = false; throw new Error('Publish failed'); }
+    return {};
+  });
+  render(<MarketplacePage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Create opportunity' }));
+  const form = screen.getByLabelText('Market name').closest('form')!;
+  const publish = screen.getByRole('button', { name: 'Publish opportunity' });
+  fireEvent(form, new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: publish }));
+  await screen.findByRole('alert');
+  expect(screen.getByText('Publish failed')).toBeTruthy();
+  fireEvent(form, new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: publish }));
+  await screen.findByText('Opportunity published.');
+  expect(marketplace.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+  expect(marketplace.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1);
+  expect(marketplace.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(2);
+});
