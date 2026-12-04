@@ -5,12 +5,12 @@ import { MarketplacePage } from '@/pages/MarketplacePage';
 import { newOpportunity } from '@/lib/marketplace';
 import type { MarketOptions } from '@/types/marketplace';
 
-const { marketplace } = vi.hoisted(() => ({ marketplace: vi.fn() }));
+const { marketplace, auth } = vi.hoisted(() => ({ marketplace: vi.fn(), auth: { userType: 'vendor' } }));
 vi.mock('@/lib/api', () => ({ apiClient: { marketplace } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { userType: 'vendor' } }),
+  useAuth: () => ({ user: auth }),
 }));
-afterEach(() => { cleanup(); vi.resetAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.resetAllMocks(); auth.userType = 'vendor'; });
 
 it('preserves the linked event and poster when editing an opportunity from the website', async () => {
   const options: MarketOptions = {
@@ -45,4 +45,51 @@ it('preserves the linked event and poster when editing an opportunity from the w
   expect(payload).not.toHaveProperty('_id');
   expect(payload).not.toHaveProperty('organiser');
   expect(payload).not.toHaveProperty('status');
+});
+
+it('confirms deletion, retains review access, and hides controls for deleted opportunities', async () => {
+  const options: MarketOptions = { marketTypes: [], availability: [], certificateTypes: [], regions: {} };
+  const opportunity = { ...newOpportunity(options), _id: 'market-1', name: 'Market', organiser: 'Owner', location: 'Mbabane', dates: [], status: 'published' };
+  let deleted = false;
+  marketplace.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'DELETE') { deleted = true; return {}; }
+    if (path === '/options') return options;
+    if (path.endsWith('/applications')) return { items: [], certificates: [] };
+    return { items: [{ ...opportunity, status: deleted ? 'deleted' : 'published' }] };
+  });
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  render(<MarketplacePage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete opportunity' }));
+  expect(marketplace).not.toHaveBeenCalledWith('/manage/opportunities/market-1', expect.objectContaining({ method: 'DELETE' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete opportunity' }));
+  await waitFor(() => expect(marketplace).toHaveBeenCalledWith('/manage/opportunities/market-1', { method: 'DELETE' }));
+  await screen.findByText('deleted');
+  for (const name of ['Delete opportunity', 'Edit', 'Publish', 'Pause', 'Close', 'Change application deadline']) {
+    expect(screen.queryByRole('button', { name })).toBeNull();
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Review applications' }));
+  await waitFor(() => expect(marketplace).toHaveBeenCalledWith('/manage/opportunities/market-1/applications'));
+  expect(confirm).toHaveBeenCalledTimes(2);
+  confirm.mockRestore();
+});
+
+ it('does not expose management to non-vendor accounts', () => {
+  auth.userType = 'sub-user';
+  render(<MarketplacePage />);
+  expect(screen.queryByRole('button', { name: 'Delete opportunity' })).toBeNull();
+  expect(marketplace).not.toHaveBeenCalled();
+});
+
+it('surfaces a deletion authorization failure', async () => {
+  const options: MarketOptions = { marketTypes: [], availability: [], certificateTypes: [], regions: {} };
+  const opportunity = { ...newOpportunity(options), _id: 'market-1', name: 'Market', organiser: 'Owner', location: 'Mbabane', dates: [], status: 'published' };
+  marketplace.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'DELETE') throw new Error('Forbidden');
+    return path === '/options' ? options : { items: [opportunity] };
+  });
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  render(<MarketplacePage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete opportunity' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Forbidden');
+  expect(screen.getByRole('button', { name: 'Delete opportunity' })).toBeTruthy();
 });

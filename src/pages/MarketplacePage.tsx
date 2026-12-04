@@ -218,22 +218,29 @@ export function MarketplacePage() {
                 >
                   Review applications
                 </Button>
-                {o.status !== 'closed' && <Button size="sm" variant="outline" disabled={busy} onClick={() => {
+                {o.status !== 'closed' && o.status !== 'deleted' && <Button size="sm" variant="outline" disabled={busy} onClick={() => {
                   setDeadlineItem(o);
                   const date = new Date(o.applicationDeadline);
                   setDeadline(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
                   const paymentDate = new Date(o.paymentDeadline);
                   setPaymentDeadline(new Date(paymentDate.getTime() - paymentDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
                 }}>Change application deadline</Button>}
-                <Button
+                {o.status !== 'deleted' && <Button
                   size="sm"
                   variant="ghost"
                   disabled={busy || o.status === 'closed'}
                   onClick={() => setEditing(o)}
                 >
                   Edit
-                </Button>
-                {o.status !== 'closed' ? (
+                </Button>}
+                {o.status !== 'deleted' && (
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => {
+                    if (window.confirm('Delete this opportunity? It will be removed from Marketplace and new applications will stop. Existing applications and payment records remain available for review.')) {
+                      action(() => api.marketplace(`/manage/opportunities/${o._id}`, { method: 'DELETE' }), 'Opportunity deleted.');
+                    }
+                  }}>Delete opportunity</Button>
+                )}
+                {o.status !== 'closed' && o.status !== 'deleted' ? (
                   <>
                     {o.status !== 'published' ? (
                       <Button
