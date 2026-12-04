@@ -948,6 +948,11 @@ export class ApiClient {
       this.request<UserAnalytics>(`/tickets/admin/users/analytics`),
   };
 
+  feedModerators = {
+    list: () => this.request<{ id: string; name: string; email?: string; phone?: string; enabled: boolean }[]>('/tickets/admin/feed-moderators'),
+    set: (id: string, enabled: boolean) => this.request<{ enabled: boolean }>(`/tickets/admin/feed-moderators/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+  };
+
   // Venue trading — the signed-in vendor's own venue.
   venue = {
     mine: async (): Promise<MyVenueResponse> => this.request<MyVenueResponse>(`/tickets/venue`),
