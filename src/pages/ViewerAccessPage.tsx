@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { canManageAccess } from '@/lib/permissions';
@@ -15,6 +15,10 @@ export function ViewerAccessPage() {
   const ownerId = user?.isSuperAdmin ? adminOwner : user?.vendorId || user?._id || '';
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
   const [buyer, setBuyer] = useState<{ id: string; name: string | null; username: string | null } | null>(null);
   const [allEvents, setAllEvents] = useState(false);
   const [eventIds, setEventIds] = useState<string[]>([]);
@@ -30,8 +34,8 @@ export function ViewerAccessPage() {
   const toggle = (id: string, values: string[], set: (v: string[]) => void) => set(values.includes(id) ? values.filter(v => v !== id) : [...values, id]);
   return <main className="p-6 max-w-3xl space-y-6"><div><h1 className="text-2xl font-bold">Manage dashboard access</h1><p className="text-muted-foreground">Invite an existing Carrot user to view selected information. Viewers cannot make changes.</p></div>
     {user?.isSuperAdmin && <label className="block space-y-1">Organizer ID<Input value={adminOwner} onChange={e => { setAdminOwner(e.target.value); setEventIds([]); setBuyer(null); setAllEvents(false); setSelectedSections([]); }} placeholder="Organizer ID" /></label>}
-    {ownerId && <><section className="rounded-lg border p-5 space-y-4"><h2 className="font-semibold">Invite a viewer</h2><form className="flex gap-2" onSubmit={e => { e.preventDefault(); setSearch(query.trim()); }}><Input aria-label="Search users" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name or username" /><Button disabled={query.trim().length < 2}>Search</Button></form>
-      {results.isError && <p role="alert">Could not search users: {results.error.message}</p>}{results.data && <div className="space-y-1">{results.data.buyers.length === 0 && <p>No users found.</p>}{results.data.buyers.map(person => <button type="button" className="block w-full text-left rounded border p-2" aria-pressed={buyer?.id === person.id} key={person.id} onClick={() => setBuyer(person)}>{person.name || person.username || person.id}{buyer?.id === person.id ? ' ✓' : ''}</button>)}</div>}
+    {ownerId && <><section className="rounded-lg border p-5 space-y-4"><h2 className="font-semibold">Invite a viewer</h2><Input aria-label="Search users" value={query} onChange={e => { setQuery(e.target.value); setBuyer(null); }} placeholder="Search by name or username" />
+      {query.trim().length >= 2 && query.trim() === search && results.isError && <p role="alert">Could not search users: {results.error.message}</p>}{query.trim().length >= 2 && query.trim() === search && results.data && <div className="space-y-1">{results.data.buyers.length === 0 && <p>No users found.</p>}{results.data.buyers.map(person => <button type="button" className="block w-full text-left rounded border p-2" aria-pressed={buyer?.id === person.id} key={person.id} onClick={() => setBuyer(person)}>{person.name || person.username || person.id}{buyer?.id === person.id ? ' ✓' : ''}</button>)}</div>}
       <fieldset><legend className="font-medium">Events</legend><label className="block"><input type="checkbox" checked={allEvents} onChange={e => { setAllEvents(e.target.checked); setEventIds([]); }} /> All current and future events</label>{events.isError && <p role="alert">Could not load events: {events.error.message}</p>}{!allEvents && events.data?.map(event => <label key={event._id} className="block"><input type="checkbox" checked={eventIds.includes(event._id)} onChange={() => toggle(event._id, eventIds, setEventIds)} /> {event.name}</label>)}</fieldset>
       <fieldset><legend className="font-medium">Sections</legend>{sections.map(s => <label key={s} className="block"><input type="checkbox" checked={selectedSections.includes(s)} onChange={() => toggle(s, selectedSections, setSelectedSections)} /> {label(s)}</label>)}</fieldset><Button disabled={!buyer || (!allEvents && !eventIds.length) || !selectedSections.length || invite.isPending} onClick={() => invite.mutate()}>Send invitation</Button></section>
       <section className="rounded-lg border p-5 space-y-3"><h2 className="font-semibold">Invitations and access</h2>{grants.isLoading && <p>Loading…</p>}{grants.isError && <p role="alert">Could not load access: {grants.error.message}</p>}{grants.data?.length === 0 && <p>No invitations yet.</p>}{grants.data?.map(g => <div key={g._id} className="flex justify-between gap-4 border-t pt-3"><div><p>{g.buyer?.name || g.buyer?.username || `User ${g.buyerId}`} · {g.status}</p><p className="text-sm text-muted-foreground">{g.allEvents ? 'All events' : `${g.eventIds.length} selected events`} · {g.sections.map(label).join(', ')}</p></div>{g.status !== 'revoked' && <Button variant="outline" disabled={revoke.isPending} onClick={() => { if (window.confirm('Revoke this viewer’s access?')) revoke.mutate(g._id); }}>Revoke</Button>}</div>)}</section></>}
