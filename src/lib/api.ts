@@ -788,6 +788,7 @@ export class ApiClient {
 
     getSales: async (params?: SalesQueryParams): Promise<PaginatedResponse<TicketSale>> => {
       const query = new URLSearchParams();
+      if (params?.generatedHistory) query.append('generatedHistory', 'true');
       if (params?.page) query.append('page', params.page.toString());
       if (params?.limit) query.append('limit', params.limit.toString());
       if (params?.eventId) query.append('eventId', params.eventId);
@@ -949,7 +950,9 @@ export class ApiClient {
   };
 
   feedModerators = {
-    list: () => this.request<{ id: string; name: string; email?: string; phone?: string; enabled: boolean }[]>('/tickets/admin/feed-moderators'),
+    search: (q: string) => this.request<{ id: string; name?: string; username?: string; email?: string; phone?: string; enabled: boolean }[]>(`/tickets/admin/feed-moderators/candidates?q=${encodeURIComponent(q)}`),
+    setCandidate: (id: string, enabled: boolean) => this.request<{ enabled: boolean }>(`/tickets/admin/feed-moderators/candidates/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+    list: () => this.request<{ kind: 'staff' | 'buyer'; id: string; name: string; username?: string; email?: string; phone?: string; enabled: boolean }[]>('/tickets/admin/feed-moderators'),
     set: (id: string, enabled: boolean) => this.request<{ enabled: boolean }>(`/tickets/admin/feed-moderators/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   };
 

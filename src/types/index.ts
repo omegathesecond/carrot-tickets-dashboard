@@ -494,6 +494,8 @@ export interface TicketSale {
   amountCharged?: number;
   customerName: string;
   customerPhone: string;
+  customerEmail?: string;
+  soldAt?: string;
   paymentMethod: PaymentMethodValue;
   paymentStatus: 'pending' | 'paid' | 'completed' | 'refunded' | 'failed';
   tickets: Ticket[];
@@ -557,6 +559,7 @@ export interface SellTicketsRequest {
   }>;
   customerName: string;
   customerPhone: string;
+  customerEmail?: string;
   paymentMethod: PaymentMethodValue;
   walletCardNumber?: string;
   walletPin?: string;
@@ -759,6 +762,7 @@ export interface EventQueryParams {
 }
 
 export interface SalesQueryParams {
+  generatedHistory?: boolean;
   page?: number;
   limit?: number;
   eventId?: string;
