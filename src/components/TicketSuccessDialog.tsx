@@ -120,7 +120,7 @@ export function TicketSuccessDialog({ open, onOpenChange, saleData, sendSms, per
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="rounded-full bg-gradient-to-r from-green-500 to-emerald-500 p-2">
@@ -191,7 +191,7 @@ export function TicketSuccessDialog({ open, onOpenChange, saleData, sendSms, per
                     </Button>
                   </div>
                 )}
-                {perTicket && saleData.ticketIds.length <= MAX_RECIPIENT_ROWS ? (
+                {perTicket ? (
                   // Long sales SCROLL rather than losing their rows: the till
                   // panel captures a recipient per ticket with the same cap,
                   // so dropping to chips above 20 stranded every send and
@@ -205,14 +205,17 @@ export function TicketSuccessDialog({ open, onOpenChange, saleData, sendSms, per
                     }
                   >
                     {saleData.ticketIds.map((id) => (
-                      <TicketRecipientRow
+                      <div key={id}>
+                      {saleData.tickets?.find(t => (t.ticketId || t._id) === id) && (() => { const t = saleData.tickets!.find(t => (t.ticketId || t._id) === id)!; return <p className="text-sm pt-3">{t.customerName || saleData.customerName} · {t.ticketType} · {new Date(t.createdAt).toLocaleString()} · {t.status}</p>; })()}
+                      {saleData.ticketIds.length > MAX_RECIPIENT_ROWS ? <Button size="sm" variant="outline" onClick={async () => { try { await perTicket.downloadOne(id); } catch (error) { toast.error(error instanceof Error ? error.message : 'Download failed'); } }}>Download {id}</Button> : <TicketRecipientRow
                         key={id}
                         ticketId={id}
                         recipient={saleData.ticketRecipients?.[id]}
                         onSetRecipient={perTicket.setRecipient}
                         onSend={perTicket.send}
                         onDownload={perTicket.downloadOne}
-                      />
+                      />}
+                      </div>
                     ))}
                   </div>
                 ) : (

@@ -1,3 +1,4 @@
+import type { Ticket } from '@/types';
 import type { Currency } from '@/lib/currency';
 
 // Shared shape for a completed ticket sale — built by the reseller POS and the
@@ -22,6 +23,7 @@ export interface SaleData {
   paymentMethod: string;
   operatorName: string;
   ticketIds: string[];
+  tickets?: Ticket[];
   // The event's display currency — absent on legacy callers, so consumers
   // fall back to 'SZL'.
   currency?: Currency;
