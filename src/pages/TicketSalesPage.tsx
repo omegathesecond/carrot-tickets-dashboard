@@ -21,6 +21,7 @@ import { saveBlob } from '@/lib/ticketDownloads';
 import { paymentLabel } from '@/lib/payment';
 import { userDisplayName } from '@/lib/userName';
 import { useAuth } from '@/contexts/AuthContext';
+import { GeneratedTicketHistory } from '@/components/GeneratedTicketHistory';
 
 export function TicketSalesPage() {
   const [formData, setFormData] = useState<Partial<SellTicketsRequest>>({
@@ -127,6 +128,7 @@ export function TicketSalesPage() {
     mutationFn: (data: SellTicketsRequest) => apiClient.sales.sellTickets(data),
     onSuccess: (response: SellTicketsResponse) => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['generated-ticket-history'] });
 
       // The API answers with the minted tickets, each carrying its own
       // recipient (the till's entry, or the buyer when none was given).
@@ -162,6 +164,7 @@ export function TicketSalesPage() {
         operatorName: userDisplayName(user),
         currency: selectedEvent?.currency ?? 'SZL',
         ticketIds: response.tickets.map((t) => t.ticketId || t._id),
+        tickets: response.tickets,
         // Who each minted ticket actually went to, so the dialog's rows open
         // pre-filled instead of making the operator retype Thandi/Sipho/Bongi
         // from memory in the right order.
@@ -373,6 +376,10 @@ export function TicketSalesPage() {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="customer-email">Customer email (optional)</Label>
+                <Input id="customer-email" type="email" value={formData.customerEmail || ''} onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value || undefined })} />
+              </div>
               <Tabs value={formData.paymentMethod} onValueChange={(v) => setFormData({ ...formData, paymentMethod: v as any })}>
                 <TabsList className={`grid w-full ${methods.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   {methods.map((m) => (
@@ -406,7 +413,7 @@ export function TicketSalesPage() {
                 disabled={sellMutation.isPending}
                 size="lg"
               >
-                {sellMutation.isPending ? 'Processing...' : `Complimentary / Sell Tickets`}
+                {sellMutation.isPending ? 'Processing...' : `Generate complimentary / sell tickets`}
               </Button>
             </form>
           </CardContent>
@@ -457,6 +464,8 @@ export function TicketSalesPage() {
           </CardContent>
         </Card>
       </div>
+
+      <GeneratedTicketHistory />
 
       {/* Success Dialog */}
       {saleData && (
