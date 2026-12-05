@@ -1,3 +1,4 @@
+import { ViewerAccessPage } from '@/pages/ViewerAccessPage';
 import { useAuth } from '@/contexts/AuthContext';
 import { Guarantees } from '@/components/Guarantees';
 import { TagWithdrawalsPage } from '@/pages/TagWithdrawalsPage';
@@ -108,6 +109,7 @@ function App() {
                   <Route path="users" element={<ViewUsersRoute><UsersPage /></ViewUsersRoute>} />
                   <Route path="reports" element={<ModerateSocialRoute><ReportsPage /></ModerateSocialRoute>} />
                   <Route path="wristbands" element={<WristbandsRoute><WristbandsPage /></WristbandsRoute>} />
+                  <Route path="dashboard-access" element={<ViewerAccessPage />} />
                   <Route path="settings" element={<AdminRoute><SettingsPage /></AdminRoute>} />
                   <Route path="organizers" element={<AdminRoute><OrganizersPage /></AdminRoute>} />
                   <Route path="resellers" element={<AdminRoute><ResellersPage /></AdminRoute>} />

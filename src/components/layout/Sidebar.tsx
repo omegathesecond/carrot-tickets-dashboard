@@ -214,6 +214,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       icon: Smartphone,
       show: true,
     },
+    { name: 'Manage dashboard access', href: '/dashboard-access', icon: Settings2, show: canManageAccess(user) },
     ...(user?.isSuperAdmin ? [
       { name: 'Organizers', href: '/organizers', icon: Building2, show: true },
       { name: 'Settings', href: '/settings', icon: Settings2, show: true },
