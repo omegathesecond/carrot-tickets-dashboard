@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -52,6 +52,13 @@ interface NavigationItem {
   icon: LucideIcon;
   show: boolean;
 }
+
+const navigationClass = (isActive: boolean) =>
+  `flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+    isActive
+      ? 'bg-gradient-to-r from-orange-50 to-amber-50 text-orange-700 border border-orange-200'
+      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+  }`;
 
 interface SidebarProps {
   open: boolean;
@@ -255,39 +262,30 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Navigation — tapping a link closes the drawer on mobile. */}
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-          {/* Brand social feed — the consumer-app social experience for this
-              brand (post/like/follow/DM). Opens the same-login social site. */}
-          {canManageEvents(user) && (
-            <button
-              type="button"
-              onClick={openSocialFeed}
-              disabled={openingSocial}
-              className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm hover:from-orange-600 hover:to-amber-600 transition-colors disabled:opacity-70"
-            >
-              <span className="flex items-center space-x-3">
-                <Sparkles className="h-5 w-5" />
-                <span>{openingSocial ? 'Opening…' : 'Brand social feed'}</span>
-              </span>
-              <ExternalLink className="h-4 w-4 opacity-80" />
-            </button>
-          )}
           {navigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.href}
-              end={item.href === '/'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-gradient-to-r from-orange-50 to-amber-50 text-orange-700 border border-orange-200'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`
-              }
-            >
-              <item.icon className="h-5 w-5" />
-              <span>{item.name}</span>
-            </NavLink>
+            <Fragment key={item.name}>
+              <NavLink
+                to={item.href}
+                end={item.href === '/'}
+                onClick={onClose}
+                className={({ isActive }) => navigationClass(isActive)}
+              >
+                <item.icon className="h-5 w-5" />
+                <span>{item.name}</span>
+              </NavLink>
+              {item.name === 'Dashboard' && canManageEvents(user) && (
+                <button
+                  type="button"
+                  onClick={openSocialFeed}
+                  disabled={openingSocial}
+                  className={`${navigationClass(openingSocial)} w-full disabled:opacity-70`}
+                >
+                  <Sparkles className="h-5 w-5" />
+                  <span>{openingSocial ? 'Opening…' : 'Brand Social Feed'}</span>
+                  <ExternalLink className="h-4 w-4" />
+                </button>
+              )}
+            </Fragment>
           ))}
         </nav>
 
