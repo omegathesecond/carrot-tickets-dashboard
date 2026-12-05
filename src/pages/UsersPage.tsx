@@ -35,7 +35,7 @@ export function UsersPage() {
   }, [staffSearch]);
   const candidates = useQuery({ queryKey: ['feedModeratorCandidates', candidateSearch], queryFn: () => apiClient.feedModerators.search(candidateSearch), enabled: !!user?.isSuperAdmin && candidateSearch.length >= 2 && candidateSearch.length <= 100 });
   const updateCandidate = useMutation({ mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => apiClient.feedModerators.setCandidate(id, enabled),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['feedModeratorCandidates'] }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['feedModeratorCandidates'] }); queryClient.invalidateQueries({ queryKey: ['feedModerators'] }); },
     onError: (error: Error) => toast.error(error.message),
   });
   const [searchInput, setSearchInput] = useState('');
@@ -95,12 +95,12 @@ export function UsersPage() {
           <span>{person.name || person.username || person.email || person.phone} {person.username ? `(@${person.username})` : ''}</span>
           <input type="checkbox" aria-label={`Allow ${person.name || person.username || person.email || person.phone} to hide posts`} checked={person.enabled} disabled={updateCandidate.isPending} onChange={e => updateCandidate.mutate({ id: person.id, enabled: e.target.checked })} />
         </label>)}
-        <p className="text-sm font-medium">Staff permissions</p>
+        <p className="text-sm font-medium">Staff and granted user permissions</p>
         {moderators.isLoading && <p>Loading staff…</p>}
         {moderators.isError && <p role="alert">Could not load staff permissions.</p>}
-        <div className="max-h-64 overflow-auto space-y-2">{moderators.data?.map(person => <label key={person.id} className="flex items-center justify-between gap-3 text-sm">
-          <span>{person.name} {person.email || person.phone ? `(${person.email || person.phone})` : ''}</span>
-          <input type="checkbox" aria-label={`Allow ${person.name} to hide posts`} checked={person.enabled} disabled={updateModerator.isPending} onChange={e => updateModerator.mutate({ id: person.id, enabled: e.target.checked })} />
+        <div className="max-h-64 overflow-auto space-y-2">{moderators.data?.map(person => <label key={`${person.kind}:${person.id}`} className="flex items-center justify-between gap-3 text-sm">
+          <span>{person.name || person.username || person.email || person.phone} {person.email || person.phone ? `(${person.email || person.phone})` : ''}</span>
+          <input type="checkbox" aria-label={`Allow ${person.name} to hide posts`} checked={person.enabled} disabled={updateModerator.isPending || updateCandidate.isPending} onChange={e => person.kind === 'buyer' ? updateCandidate.mutate({ id: person.id, enabled: e.target.checked }) : updateModerator.mutate({ id: person.id, enabled: e.target.checked })} />
         </label>)}</div>
       </CardContent></Card>}
       {/* KPI cards */}

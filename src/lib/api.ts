@@ -951,7 +951,7 @@ export class ApiClient {
   feedModerators = {
     search: (q: string) => this.request<{ id: string; name?: string; username?: string; email?: string; phone?: string; enabled: boolean }[]>(`/tickets/admin/feed-moderators/candidates?q=${encodeURIComponent(q)}`),
     setCandidate: (id: string, enabled: boolean) => this.request<{ enabled: boolean }>(`/tickets/admin/feed-moderators/candidates/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
-    list: () => this.request<{ id: string; name: string; email?: string; phone?: string; enabled: boolean }[]>('/tickets/admin/feed-moderators'),
+    list: () => this.request<{ kind: 'staff' | 'buyer'; id: string; name: string; username?: string; email?: string; phone?: string; enabled: boolean }[]>('/tickets/admin/feed-moderators'),
     set: (id: string, enabled: boolean) => this.request<{ enabled: boolean }>(`/tickets/admin/feed-moderators/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   };
 
