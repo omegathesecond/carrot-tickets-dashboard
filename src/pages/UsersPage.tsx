@@ -28,6 +28,16 @@ export function UsersPage() {
     onError: (error: Error) => toast.error(error.message),
   });
   const [staffSearch, setStaffSearch] = useState('');
+  const [candidateSearch, setCandidateSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setCandidateSearch(staffSearch.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [staffSearch]);
+  const candidates = useQuery({ queryKey: ['feedModeratorCandidates', candidateSearch], queryFn: () => apiClient.feedModerators.search(candidateSearch), enabled: !!user?.isSuperAdmin && candidateSearch.length >= 2 && candidateSearch.length <= 100 });
+  const updateCandidate = useMutation({ mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => apiClient.feedModerators.setCandidate(id, enabled),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['feedModeratorCandidates'] }); queryClient.invalidateQueries({ queryKey: ['feedModerators'] }); },
+    onError: (error: Error) => toast.error(error.message),
+  });
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -74,12 +84,23 @@ export function UsersPage() {
 
       {user?.isSuperAdmin && <Card><CardHeader><CardTitle>Feed moderation</CardTitle></CardHeader><CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">Allow selected staff to hide posts from Home and Discover.</p>
-        <Input aria-label="Search staff" placeholder="Search staff" value={staffSearch} onChange={e => setStaffSearch(e.target.value)} />
+        <Input aria-label="Search users" placeholder="Search users by name, username, email or phone" value={staffSearch} onChange={e => setStaffSearch(e.target.value)} />
+        {staffSearch.trim().length < 2 && <p>Enter at least 2 characters to search users.</p>}
+        {staffSearch.trim().length > 100 && <p role="alert">Search must be at most 100 characters.</p>}
+        {staffSearch.trim().length >= 2 && staffSearch.trim() !== candidateSearch && <p>Searching users…</p>}
+        {candidateSearch === staffSearch.trim() && candidates.isFetching && <p>Searching users…</p>}
+        {candidateSearch === staffSearch.trim() && candidates.isError && <p role="alert">Could not search users. Please try again.</p>}
+        {candidateSearch === staffSearch.trim() && candidates.isSuccess && !candidates.isFetching && candidates.data.length === 0 && <p>No users match your search.</p>}
+        {candidateSearch === staffSearch.trim() && candidates.data?.map(person => <label key={person.id} className="flex items-center justify-between gap-3 text-sm">
+          <span>{person.name || person.username || person.email || person.phone} {person.username ? `(@${person.username})` : ''}</span>
+          <input type="checkbox" aria-label={`Allow ${person.name || person.username || person.email || person.phone} to hide posts`} checked={person.enabled} disabled={updateCandidate.isPending} onChange={e => updateCandidate.mutate({ id: person.id, enabled: e.target.checked })} />
+        </label>)}
+        <p className="text-sm font-medium">Staff and granted user permissions</p>
         {moderators.isLoading && <p>Loading staff…</p>}
         {moderators.isError && <p role="alert">Could not load staff permissions.</p>}
-        <div className="max-h-64 overflow-auto space-y-2">{moderators.data?.filter(person => `${person.name} ${person.email ?? ''} ${person.phone ?? ''}`.toLowerCase().includes(staffSearch.toLowerCase())).map(person => <label key={person.id} className="flex items-center justify-between gap-3 text-sm">
-          <span>{person.name} {person.email || person.phone ? `(${person.email || person.phone})` : ''}</span>
-          <input type="checkbox" aria-label={`Allow ${person.name} to hide posts`} checked={person.enabled} disabled={updateModerator.isPending} onChange={e => updateModerator.mutate({ id: person.id, enabled: e.target.checked })} />
+        <div className="max-h-64 overflow-auto space-y-2">{moderators.data?.map(person => <label key={`${person.kind}:${person.id}`} className="flex items-center justify-between gap-3 text-sm">
+          <span>{person.name || person.username || person.email || person.phone} {person.email || person.phone ? `(${person.email || person.phone})` : ''}</span>
+          <input type="checkbox" aria-label={`Allow ${person.name} to hide posts`} checked={person.enabled} disabled={updateModerator.isPending || updateCandidate.isPending} onChange={e => person.kind === 'buyer' ? updateCandidate.mutate({ id: person.id, enabled: e.target.checked }) : updateModerator.mutate({ id: person.id, enabled: e.target.checked })} />
         </label>)}</div>
       </CardContent></Card>}
       {/* KPI cards */}

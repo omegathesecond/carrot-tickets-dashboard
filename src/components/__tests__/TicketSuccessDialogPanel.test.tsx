@@ -114,6 +114,18 @@ describe('TicketSuccessDialog — row cap agrees with the till (I5)', () => {
     expect(screen.getAllByLabelText(/^Recipient name for TKT-/)).toHaveLength(MAX_RECIPIENT_ROWS);
     expect(screen.getByLabelText(`Recipient name for TKT-${MAX_RECIPIENT_ROWS}`)).toBeTruthy();
   });
+
+  it('shows metadata and downloads the last ticket above the shared limit', async () => {
+    const perTicket = rails();
+    const ticket = { ticketId: 'TKT-101', customerName: 'Ada', ticketType: 'VIP', createdAt: '2026-01-01T12:00:00Z', status: 'valid' };
+    render(<TicketSuccessDialog {...props} saleData={saleOf(101, { tickets: [ticket as NonNullable<SaleData['tickets']>[number]] })} perTicket={perTicket} />);
+
+    expect(screen.queryByLabelText('Recipient name for TKT-101')).toBeNull();
+    expect(screen.getByText(/Ada · VIP · .* · valid/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download TKT-101' }));
+    await waitFor(() => expect(perTicket.downloadOne).toHaveBeenCalledWith('TKT-101'));
+    expect(perTicket.send).not.toHaveBeenCalled();
+  });
 });
 
 describe('TicketSuccessDialog — seeded rows (I1)', () => {
