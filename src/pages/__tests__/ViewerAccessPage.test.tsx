@@ -15,12 +15,23 @@ describe('dashboard access', () => {
   it('uses the staff vendor and submits only the chosen event and sections', async () => {
     setup();
     fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'Ada' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Ada' }));
     fireEvent.click(await screen.findByLabelText('Allowed event'));
     fireEvent.click(screen.getByLabelText('Events'));
     fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
     await waitFor(() => expect(invite).toHaveBeenCalledWith('owner', { buyerId: 'buyer1', allEvents: false, eventIds: ['event1'], sections: ['events'] }));
+  });
+  it('searches as the user types and hides stale results', async () => {
+    setup();
+    const input = screen.getByLabelText('Search users');
+    fireEvent.change(input, { target: { value: 'Ada' } });
+    expect(await screen.findByRole('button', { name: 'Ada' })).toBeTruthy();
+    expect(search).toHaveBeenCalledWith('Ada');
+    fireEvent.change(input, { target: { value: 'Al' } });
+    expect(screen.queryByRole('button', { name: 'Ada' })).toBeNull();
+    await waitFor(() => expect(search).toHaveBeenCalledWith('Al'));
+    fireEvent.change(input, { target: { value: '' } });
+    expect(screen.queryByRole('button', { name: 'Ada' })).toBeNull();
   });
   it('shows a picker error instead of inventing events', async () => {
     events.mockRejectedValue(new Error('Picker unavailable'));
