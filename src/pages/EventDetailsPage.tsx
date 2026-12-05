@@ -6,6 +6,7 @@ import { EventPayoutPanel } from '@/components/EventPayoutPanel';
 import { hasPermission, TicketsPermission } from '@/lib/permissions';
 import { EventCouponsTab } from '@/components/EventCouponsTab';
 import { useState, useEffect, useRef } from 'react';
+import { AttendeeListDownload } from '@/components/AttendeeListDownload';
 import { SalesStatementDownload } from '@/components/SalesStatementDownload';
 import { useParams, useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -1284,6 +1285,8 @@ export function EventDetailsPage() {
               )}
             </CardContent>
           </Card>
+
+          {event.ticketing === 'carrot' && <AttendeeListDownload id={id!} />}
 
           {/* QR Code Card */}
           <Card>
