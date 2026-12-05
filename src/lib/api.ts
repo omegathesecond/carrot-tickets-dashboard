@@ -788,6 +788,7 @@ export class ApiClient {
 
     getSales: async (params?: SalesQueryParams): Promise<PaginatedResponse<TicketSale>> => {
       const query = new URLSearchParams();
+      if (params?.generatedHistory) query.append('generatedHistory', 'true');
       if (params?.page) query.append('page', params.page.toString());
       if (params?.limit) query.append('limit', params.limit.toString());
       if (params?.eventId) query.append('eventId', params.eventId);
