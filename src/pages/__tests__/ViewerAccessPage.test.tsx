@@ -1,0 +1,31 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ViewerAccessPage } from '../ViewerAccessPage';
+const search = vi.fn(); const list = vi.fn(); const events = vi.fn(); const invite = vi.fn(); const revoke = vi.fn();
+const user = { _id: 'staff', vendorId: 'owner', permissions: ['tickets:manage_access'] };
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user }) }));
+vi.mock('@/lib/api', () => ({ apiClient: { viewerAccess: { search: (...a: unknown[]) => search(...a), list: (...a: unknown[]) => list(...a), events: (...a: unknown[]) => events(...a), invite: (...a: unknown[]) => invite(...a), revoke: (...a: unknown[]) => revoke(...a) } } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+afterEach(cleanup);
+beforeEach(() => { vi.clearAllMocks(); list.mockResolvedValue([]); events.mockResolvedValue([{ _id: 'event1', name: 'Allowed event' }]); search.mockResolvedValue({ buyers: [{ id: 'buyer1', name: 'Ada', username: 'ada' }] }); invite.mockResolvedValue({}); });
+function setup() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ViewerAccessPage /></QueryClientProvider>); }
+describe('dashboard access', () => {
+  it('uses the staff vendor and submits only the chosen event and sections', async () => {
+    setup();
+    fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'Ada' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ada' }));
+    fireEvent.click(await screen.findByLabelText('Allowed event'));
+    fireEvent.click(screen.getByLabelText('Events'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+    await waitFor(() => expect(invite).toHaveBeenCalledWith('owner', { buyerId: 'buyer1', allEvents: false, eventIds: ['event1'], sections: ['events'] }));
+  });
+  it('shows a picker error instead of inventing events', async () => {
+    events.mockRejectedValue(new Error('Picker unavailable'));
+    setup();
+    expect((await screen.findByRole('alert')).textContent).toContain('Picker unavailable');
+    expect((screen.getByRole('button', { name: 'Send invitation' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
