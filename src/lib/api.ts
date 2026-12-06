@@ -1028,7 +1028,7 @@ export class ApiClient {
   };
 
   viewerAccess = {
-    search: (q: string) => this.request<{ buyers: { id: string; name: string | null; username: string | null }[] }>(`/tickets/social/users/search?${new URLSearchParams({ q })}`),
+    search: (q: string) => this.request<{ buyers: { id: string; name: string | null; username: string | null; avatarUrl: string | null }[] }>(`/tickets/social/users/search?${new URLSearchParams({ q })}`),
     events: (ownerId: string) => this.request<{ _id: string; name: string }[]>(`/tickets/organizers/${ownerId}/viewer-events`),
     list: (ownerId: string) => this.request<ViewerGrant[]>(`/tickets/organizers/${ownerId}/viewers`),
     invite: (ownerId: string, input: { buyerId: string; allEvents: boolean; eventIds: string[]; sections: string[] }) => this.request<ViewerGrant>(`/tickets/organizers/${ownerId}/viewers`, { method: 'POST', body: JSON.stringify(input) }),

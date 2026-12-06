@@ -9,13 +9,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user }) }));
 vi.mock('@/lib/api', () => ({ apiClient: { viewerAccess: { search: (...a: unknown[]) => search(...a), list: (...a: unknown[]) => list(...a), events: (...a: unknown[]) => events(...a), invite: (...a: unknown[]) => invite(...a), revoke: (...a: unknown[]) => revoke(...a) } } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); list.mockResolvedValue([]); events.mockResolvedValue([{ _id: 'event1', name: 'Allowed event' }]); search.mockResolvedValue({ buyers: [{ id: 'buyer1', name: 'Ada', username: 'ada' }] }); invite.mockResolvedValue({}); });
+beforeEach(() => { vi.clearAllMocks(); list.mockResolvedValue([]); events.mockResolvedValue([{ _id: 'event1', name: 'Allowed event' }]); search.mockResolvedValue({ buyers: [{ id: 'buyer1', name: 'Ada', username: 'ada', avatarUrl: 'https://example.test/ada.jpg' }] }); invite.mockResolvedValue({}); });
 function setup() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ViewerAccessPage /></QueryClientProvider>); }
 describe('dashboard access', () => {
   it('uses the staff vendor and submits only the chosen event and sections', async () => {
     setup();
     fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'Ada' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Ada' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Ada.*@ada/ }));
     fireEvent.click(await screen.findByLabelText('Allowed event'));
     fireEvent.click(screen.getByLabelText('Events'));
     fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
@@ -25,13 +25,14 @@ describe('dashboard access', () => {
     setup();
     const input = screen.getByLabelText('Search users');
     fireEvent.change(input, { target: { value: 'Ada' } });
-    expect(await screen.findByRole('button', { name: 'Ada' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Ada.*@ada/ })).toBeTruthy();
     expect(search).toHaveBeenCalledWith('Ada');
+    expect(screen.getByRole('button', { name: /Ada.*@ada/ }).querySelector('img')?.getAttribute('src')).toBe('https://example.test/ada.jpg');
     fireEvent.change(input, { target: { value: 'Al' } });
-    expect(screen.queryByRole('button', { name: 'Ada' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ada.*@ada/ })).toBeNull();
     await waitFor(() => expect(search).toHaveBeenCalledWith('Al'));
     fireEvent.change(input, { target: { value: '' } });
-    expect(screen.queryByRole('button', { name: 'Ada' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ada.*@ada/ })).toBeNull();
   });
   it('shows a picker error instead of inventing events', async () => {
     events.mockRejectedValue(new Error('Picker unavailable'));
