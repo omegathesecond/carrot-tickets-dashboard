@@ -1028,10 +1028,10 @@ export class ApiClient {
   };
 
   viewerAccess = {
-    search: (q: string) => this.request<{ buyers: { id: string; name: string | null; username: string | null; avatarUrl: string | null }[] }>(`/tickets/social/users/search?${new URLSearchParams({ q })}`),
+    search: (ownerId: string, q: string) => this.request<{ people: { id: string; type: 'buyer' | 'vendor'; name: string | null; username: string | null; avatarUrl: string | null }[] }>(`/tickets/organizers/${ownerId}/viewers/search?${new URLSearchParams({ q })}`),
     events: (ownerId: string) => this.request<{ _id: string; name: string }[]>(`/tickets/organizers/${ownerId}/viewer-events`),
     list: (ownerId: string) => this.request<ViewerGrant[]>(`/tickets/organizers/${ownerId}/viewers`),
-    invite: (ownerId: string, input: { buyerId: string; allEvents: boolean; eventIds: string[]; sections: string[] }) => this.request<ViewerGrant>(`/tickets/organizers/${ownerId}/viewers`, { method: 'POST', body: JSON.stringify(input) }),
+    invite: (ownerId: string, input: { buyerId?: string; recipientVendorId?: string; allEvents: boolean; eventIds: string[]; sections: string[]; expiresAt?: string }) => this.request<ViewerGrant>(`/tickets/organizers/${ownerId}/viewers`, { method: 'POST', body: JSON.stringify(input) }),
     revoke: (ownerId: string, grantId: string) => this.request<ViewerGrant>(`/tickets/organizers/${ownerId}/viewers/${grantId}`, { method: 'DELETE' }),
   };
 

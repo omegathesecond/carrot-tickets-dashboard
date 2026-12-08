@@ -1,3 +1,5 @@
+import { ViewerDashboardProvider } from '@/contexts/ViewerDashboardProvider';
+import { ViewerEntryPage } from '@/pages/ViewerEntryPage';
 import { ViewerAccessPage } from '@/pages/ViewerAccessPage';
 import { useAuth } from '@/contexts/AuthContext';
 import { Guarantees } from '@/components/Guarantees';
@@ -81,10 +83,11 @@ function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
+        <ViewerDashboardProvider><AuthProvider>
           <Router>
             <div className="w-full h-screen">
               <Routes>
+                <Route path="/viewer-entry" element={<ViewerEntryPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -109,6 +112,7 @@ function App() {
                   <Route path="users" element={<ViewUsersRoute><UsersPage /></ViewUsersRoute>} />
                   <Route path="reports" element={<ModerateSocialRoute><ReportsPage /></ModerateSocialRoute>} />
                   <Route path="wristbands" element={<WristbandsRoute><WristbandsPage /></WristbandsRoute>} />
+                  <Route path="financial" element={<div>Access not granted</div>} />
                   <Route path="dashboard-access" element={<ViewerAccessPage />} />
                   <Route path="settings" element={<AdminRoute><SettingsPage /></AdminRoute>} />
                   <Route path="organizers" element={<AdminRoute><OrganizersPage /></AdminRoute>} />
@@ -184,7 +188,7 @@ function App() {
               <Toaster position="top-right" richColors />
             </div>
           </Router>
-        </AuthProvider>
+        </AuthProvider></ViewerDashboardProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );
