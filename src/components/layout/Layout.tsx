@@ -1,5 +1,4 @@
 import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
-import { ViewerDashboardPage } from '@/pages/ViewerDashboardPage';
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
@@ -11,7 +10,7 @@ export function Layout() {
   // this state only drives the mobile drawer.
   const viewer = useViewerDashboard();
   const location = useLocation();
-  const hasViewerPage = /^\/events(?:\/[^/]+)?$/.test(location.pathname) || ['/sales-history', '/entry-scan', '/marketplace', '/financial'].includes(location.pathname);
+  const hasViewerPage = /^\/events(?:\/[^/]+)?$/.test(location.pathname) || ['/', '/sales-history', '/entry-scan', '/marketplace', '/financial', '/analytics'].includes(location.pathname);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -21,7 +20,7 @@ export function Layout() {
         <Header onMenuClick={() => setSidebarOpen(true)} />
         {!viewer.active && <VerificationBanner />}
         <main className="flex-1 overflow-auto [scrollbar-gutter:stable] bg-gradient-to-br from-amber-50 to-orange-50">
-          {viewer.active && !hasViewerPage ? <ViewerDashboardPage /> : <Outlet />}
+          {viewer.active && !hasViewerPage ? <p role="alert" className="p-6">Access not granted.</p> : <Outlet />}
         </main>
       </div>
     </div>

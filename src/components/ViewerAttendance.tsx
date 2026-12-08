@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 type ScopedScan = { _id: string; eventId: string; ticketId: { ticketId: string } | null; isValid: boolean; scannedAt: string };
 export function ViewerAttendance() {
   const { dashboard, token, loading, error: accessError } = useViewerDashboard();
-  const [eventId, setEventId] = useState('');
+  const [eventId, setEventId] = useState(() => new URLSearchParams(window.location.search).get('eventId') || '');
   const [page, setPage] = useState(1);
   const allowed = !!dashboard?.sections.includes('attendance') && (!eventId || dashboard.events.some(event => event._id === eventId));
   const query = useQuery({

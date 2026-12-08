@@ -8,7 +8,7 @@ import { TablePagination } from '@/components/TablePagination';
 type ScopedApplication = { _id: string; createdAt: string; status: string; paymentStatus: string; stallType: string; profile: { businessName: string; contactName: string; email: string; phone: string } };
 export function ViewerApplications() {
   const { dashboard, token, loading, error: accessError } = useViewerDashboard();
-  const [eventId, setEventId] = useState('');
+  const [eventId, setEventId] = useState(() => new URLSearchParams(window.location.search).get('eventId') || '');
   const [page, setPage] = useState(1);
   const allowed = !!dashboard?.sections.includes('applications') && (!eventId || dashboard.events.some(event => event._id === eventId));
   const query = useQuery({

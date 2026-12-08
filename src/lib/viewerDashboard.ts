@@ -12,7 +12,7 @@ export const VIEWER_SECTIONS = [
   { id: 'applications', label: 'Applications', path: '/marketplace' },
   { id: 'attendance', label: 'Attendance', path: '/entry-scan' },
   { id: 'ticket_sales', label: 'Ticket sales', path: '/sales-history' },
-  { id: 'reports', label: 'Reports', path: '/reports' },
+  { id: 'reports', label: 'Reports', path: '/analytics' },
   { id: 'financial', label: 'Financial information', path: '/financial' },
 ];
 export const viewerStartPath = (dashboard: ViewerDashboard) => VIEWER_SECTIONS.find(section => dashboard.sections.includes(section.id))?.path || '/';
