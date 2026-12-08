@@ -1,7 +1,7 @@
 import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { ViewerDashboardPage } from '@/pages/ViewerDashboardPage';
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { VerificationBanner } from '@/components/VerificationBanner';
@@ -10,6 +10,8 @@ export function Layout() {
   // The sidebar is a static column on desktop and a slide-in drawer on mobile;
   // this state only drives the mobile drawer.
   const viewer = useViewerDashboard();
+  const location = useLocation();
+  const isEventDetail = /^\/events\/[^/]+$/.test(location.pathname);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -19,7 +21,7 @@ export function Layout() {
         <Header onMenuClick={() => setSidebarOpen(true)} />
         {!viewer.active && <VerificationBanner />}
         <main className="flex-1 overflow-auto [scrollbar-gutter:stable] bg-gradient-to-br from-amber-50 to-orange-50">
-          {viewer.active ? <ViewerDashboardPage /> : <Outlet />}
+          {viewer.active && !isEventDetail ? <ViewerDashboardPage /> : <Outlet />}
         </main>
       </div>
     </div>
