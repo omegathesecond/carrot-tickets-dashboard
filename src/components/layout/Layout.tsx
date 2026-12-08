@@ -11,7 +11,7 @@ export function Layout() {
   // this state only drives the mobile drawer.
   const viewer = useViewerDashboard();
   const location = useLocation();
-  const isEventPage = /^\/events(?:\/[^/]+)?$/.test(location.pathname);
+  const hasViewerPage = /^\/events(?:\/[^/]+)?$/.test(location.pathname) || location.pathname === '/sales-history';
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -21,7 +21,7 @@ export function Layout() {
         <Header onMenuClick={() => setSidebarOpen(true)} />
         {!viewer.active && <VerificationBanner />}
         <main className="flex-1 overflow-auto [scrollbar-gutter:stable] bg-gradient-to-br from-amber-50 to-orange-50">
-          {viewer.active && !isEventPage ? <ViewerDashboardPage /> : <Outlet />}
+          {viewer.active && !hasViewerPage ? <ViewerDashboardPage /> : <Outlet />}
         </main>
       </div>
     </div>
