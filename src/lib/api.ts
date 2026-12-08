@@ -1,4 +1,5 @@
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
+import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
 import type { TagWithdrawalRequest, TagWithdrawalStatus } from '@/types/tagWithdrawal';
 import type { PayoutBank, EventPayoutRequest, EventPayoutOverview, PayoutStatus } from '@/types/eventPayout';
@@ -339,7 +340,7 @@ export class ApiClient {
         this.refreshPromise = null;
 
         this.clearToken();
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && !isViewerSessionContext()) {
           window.location.href = '/login';
         }
 

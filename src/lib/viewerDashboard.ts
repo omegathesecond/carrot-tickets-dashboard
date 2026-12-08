@@ -1,4 +1,9 @@
 export const VIEWER_SESSION_KEY = 'carrot_dashboard_viewer_session';
+/** Viewer credentials use their own channel. An unrelated owner session must
+ * not initialize or redirect while an invitation is being opened or viewed. */
+export function isViewerSessionContext() {
+  return window.location.pathname === '/viewer-entry' || !!sessionStorage.getItem(VIEWER_SESSION_KEY);
+}
 export type ViewerDashboard = {
   grantId: string;
   owner: { id: string; name: string; logoUrl?: string };
