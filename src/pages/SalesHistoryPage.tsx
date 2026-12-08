@@ -1,3 +1,6 @@
+import { SalesTable } from '@/components/SalesTable';
+import { ViewerSalesHistory } from '@/components/ViewerSalesHistory';
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
@@ -28,6 +31,11 @@ const DEFAULT_PAGE_SIZE = 25;
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
 
 export function SalesHistoryPage() {
+  const viewer = useViewerDashboard();
+  return viewer.active ? <ViewerSalesHistory /> : <OrganizerSalesHistory />;
+}
+
+function OrganizerSalesHistory() {
   // The API only ever returns completed sales to organizers — failed/pending
   // payment attempts are visible to Carrot super-admins only — so the payment
   // status filter is meaningless (and misleading) for everyone else.
@@ -222,71 +230,7 @@ export function SalesHistoryPage() {
           {isLoading ? (
             <div className="py-8 text-center text-slate-500">Loading...</div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Quantity</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Payment</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Where Bought</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {salesData?.data && salesData.data.length > 0 ? (
-                  salesData.data.map((sale) => (
-                    <TableRow key={sale._id}>
-                      <TableCell>{format(new Date(sale.createdAt), 'PPp')}</TableCell>
-                      <TableCell>
-                        <div className="font-medium">{sale.customerName}</div>
-                        <div className="text-sm text-slate-600">{sale.customerPhone}</div>
-                      </TableCell>
-                      <TableCell>{sale.event?.name || 'N/A'}</TableCell>
-                      <TableCell>{sale.quantity}</TableCell>
-                      <TableCell className="font-medium">
-                        {formatMoney(sale.totalAmount, sale.currency ?? sale.event?.currency ?? 'SZL', { space: true, decimals: 0 })}
-                        {sale.settlementCurrency && sale.settlementCurrency !== (sale.currency ?? sale.event?.currency ?? 'SZL') && (
-                          <div className="text-xs font-normal text-slate-500">
-                            settled {formatMoney(sale.amountCharged ?? sale.totalAmount, sale.settlementCurrency, { space: true, decimals: 0 })}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={sale.paymentMethod === 'cash' ? 'secondary' : 'default'}>
-                          {paymentLabel(sale.paymentMethod)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            sale.paymentStatus === 'completed' || sale.paymentStatus === 'paid'
-                              ? 'default'
-                              : 'destructive'
-                          }
-                        >
-                          {sale.paymentStatus}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{channelLabel(sale.channel)}</Badge>
-                        {channelSource(sale) && (
-                          <div className="text-xs text-slate-500">{channelSource(sale)}</div>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center text-slate-500 py-8">
-                      No sales found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <SalesTable sales={salesData?.data ?? []} />
           )}
 
           {/* `pages`, not `totalPages` — getSales returns PaginatedResponse<T>,

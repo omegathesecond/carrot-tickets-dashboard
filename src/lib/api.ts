@@ -1,4 +1,5 @@
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
+import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
 import type { TagWithdrawalRequest, TagWithdrawalStatus } from '@/types/tagWithdrawal';
 import type { PayoutBank, EventPayoutRequest, EventPayoutOverview, PayoutStatus } from '@/types/eventPayout';
@@ -339,7 +340,7 @@ export class ApiClient {
         this.refreshPromise = null;
 
         this.clearToken();
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && !isViewerSessionContext()) {
           window.location.href = '/login';
         }
 
@@ -1025,6 +1026,14 @@ export class ApiClient {
       if (params?.limit) query.append('limit', String(params.limit));
       return this.request<FeesResponse>(`/tickets/admin/fees?${query.toString()}`);
     },
+  };
+
+  viewerAccess = {
+    search: (ownerId: string, q: string) => this.request<{ people: { id: string; type: 'buyer' | 'vendor'; name: string | null; username: string | null; avatarUrl: string | null }[] }>(`/tickets/organizers/${ownerId}/viewers/search?${new URLSearchParams({ q })}`),
+    events: (ownerId: string) => this.request<{ _id: string; name: string }[]>(`/tickets/organizers/${ownerId}/viewer-events`),
+    list: (ownerId: string) => this.request<ViewerGrant[]>(`/tickets/organizers/${ownerId}/viewers`),
+    invite: (ownerId: string, input: { buyerId?: string; recipientVendorId?: string; allEvents: boolean; eventIds: string[]; sections: string[]; expiresAt?: string }) => this.request<ViewerGrant>(`/tickets/organizers/${ownerId}/viewers`, { method: 'POST', body: JSON.stringify(input) }),
+    revoke: (ownerId: string, grantId: string) => this.request<ViewerGrant>(`/tickets/organizers/${ownerId}/viewers/${grantId}`, { method: 'DELETE' }),
   };
 
   // Settings endpoints (super-admin only)
@@ -3074,3 +3083,5 @@ export interface CashControlReport extends DeskTopupTotals {
   collectors: { id: string; fullName: string; held: number }[];
   collections: CashCollectionRow[];
 }
+
+export interface ViewerGrant { _id: string; buyerId: string; buyer: { name?: string; username?: string } | null; status: 'invited' | 'accepted' | 'rejected' | 'revoked'; expiresAt?: string; allEvents: boolean; eventIds: string[]; sections: string[] }

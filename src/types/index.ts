@@ -73,6 +73,7 @@ export interface ResetPasswordData {
 export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
 
 export interface AuthUser {
+  vendorId?: string;
   _id: string;
   email?: string;
   phoneNumber?: string;

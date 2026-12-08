@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import { apiClient } from '@/lib/api';
+import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import { useQueryClient } from '@tanstack/react-query';
 import { LANDING_URL } from '@/lib/constants';
 import { toast } from 'sonner';
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessionGenerationRef = useRef(0);
 
   useEffect(() => {
+    if (isViewerSessionContext()) return;
     if (initializingRef.current || initializedRef.current) {
       console.log('[AuthContext] Skipping duplicate initialization');
       return;

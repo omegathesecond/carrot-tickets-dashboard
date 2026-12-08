@@ -1,3 +1,5 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
+import { VIEWER_SECTIONS, viewerStartPath } from '@/lib/viewerDashboard';
 import { Fragment, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
@@ -67,9 +69,10 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const { user } = useAuth();
+  const viewer = useViewerDashboard();
   const [openingSocial, setOpeningSocial] = useState(false);
   const ctx = getOperatorContext(user);
-  const homePath = operatorHomePath(ctx);
+  const homePath = viewer.active && viewer.dashboard ? viewerStartPath(viewer.dashboard) : operatorHomePath(ctx);
   // Shown for an eligible account — and also when the lookup FAILED, so the
   // Venue page stays reachable to show that failure instead of the section
   // silently vanishing.
@@ -92,7 +95,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   // Sales-only accounts (e.g. a reseller like PicknPay) lack event-management
   // and scanning permissions, so the Events and Entry Scan tabs are hidden —
   // their job is only to sell tickets. Full vendor accounts keep every tab.
-  const navigation: NavigationItem[] = [
+  const navigation: NavigationItem[] = viewer.active ? VIEWER_SECTIONS.filter(section => viewer.dashboard?.sections.includes(section.id)).map(section => ({ name: section.label, href: section.path, icon: section.id === 'events' ? Calendar : LayoutDashboard, show: true })) : [
     { name: 'Guarantees', href: '/provider/guarantees', icon: ShieldCheck, show: user?.userType === 'vendor' && user?.operatorType === 'services' },
     {
       name: 'Dashboard',
@@ -214,6 +217,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       icon: Smartphone,
       show: true,
     },
+    { name: 'Manage dashboard access', href: '/dashboard-access', icon: Settings2, show: canManageAccess(user) },
     ...(user?.isSuperAdmin ? [
       { name: 'Organizers', href: '/organizers', icon: Building2, show: true },
       { name: 'Settings', href: '/settings', icon: Settings2, show: true },
@@ -247,7 +251,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <div className="space-y-0 min-w-0">
               <h2 className="text-lg font-bold text-slate-900">{BRAND_NAME}</h2>
               <p className="text-xs text-slate-500 truncate">
-                {user?.businessName || operatorLabel(ctx)}
+                {viewer.active ? viewer.dashboard?.owner.name || 'Shared dashboard' : user?.businessName || operatorLabel(ctx)}
               </p>
             </div>
           </NavLink>
@@ -265,7 +269,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           {navigation.map((item) => (
             <Fragment key={item.name}>
               <NavLink
-                to={item.href}
+                to={viewer.active && window.location.search ? `${item.href}${window.location.search}` : item.href}
                 end={item.href === '/'}
                 onClick={onClose}
                 className={({ isActive }) => navigationClass(isActive)}
@@ -273,7 +277,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <item.icon className="h-5 w-5" />
                 <span>{item.name}</span>
               </NavLink>
-              {item.name === 'Dashboard' && canManageEvents(user) && (
+              {!viewer.active && item.name === 'Dashboard' && canManageEvents(user) && (
                 <button
                   type="button"
                   onClick={openSocialFeed}
@@ -294,12 +298,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           <div className="text-xs text-slate-500 space-y-1">
             <p>© 2026 {BRAND_NAME}</p>
             <p>Version 1.0.0</p>
-            {user && (
+            {!viewer.active && user && (
               <p className="text-orange-600 font-medium mt-2">
                 {user.role === 'admin' ? '👑 Admin' : '🎫 Vendor'}
               </p>
             )}
-            <p className="text-orange-600 font-medium mt-2">{operatorLabel(ctx)}</p>
+            <p className="text-orange-600 font-medium mt-2">{viewer.active ? 'Viewer · Read only' : operatorLabel(ctx)}</p>
           </div>
         </div>
       </div>

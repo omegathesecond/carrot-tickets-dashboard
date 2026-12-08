@@ -1,3 +1,6 @@
+import { ScanTable } from '@/components/ScanTable';
+import { ViewerAttendance } from '@/components/ViewerAttendance';
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
@@ -17,19 +20,12 @@ import type { ScanQueryParams } from '@/types';
 
 const ALL = 'all';
 
-// Defensive readers: the scans endpoint populates the event into `eventId` and
-// the ticket into `ticketId`, and exposes a normalized `status`. Fall back
-// gracefully across shapes so the table renders regardless of populate state.
-const scanEventName = (s: any): string => s.event?.name || s.eventId?.name || 'N/A';
-const scanTicketCode = (s: any): string => {
-  if (s.ticketId && typeof s.ticketId === 'object') return s.ticketId.ticketId || '—';
-  return s.ticket?.ticketId || '—';
-};
-const scanStatus = (s: any): 'success' | 'failed' =>
-  s.status || (s.scanResult === 'success' ? 'success' : 'failed');
-const scanTime = (s: any): string => format(new Date(s.scannedAt || s.createdAt), 'HH:mm:ss');
-
 export function EntryScanPage() {
+  const viewer = useViewerDashboard();
+  return viewer.active ? <ViewerAttendance /> : <OrganizerEntryScan />;
+}
+
+function OrganizerEntryScan() {
   const [ticketId, setTicketId] = useState('');
   const [lastScan, setLastScan] = useState<any>(null);
   const [eventId, setEventId] = useState<string>(ALL);
@@ -220,38 +216,7 @@ export function EntryScanPage() {
               <DateRangePicker value={dateRange} onChange={setDateRange} />
             </div>
 
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Ticket ID</TableHead>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scansData?.data && scansData.data.length > 0 ? (
-                  scansData.data.map((scan: any) => (
-                    <TableRow key={scan._id}>
-                      <TableCell className="text-sm">{scanTime(scan)}</TableCell>
-                      <TableCell className="font-mono text-xs">{scanTicketCode(scan)}</TableCell>
-                      <TableCell>{scanEventName(scan)}</TableCell>
-                      <TableCell>
-                        <Badge variant={scanStatus(scan) === 'success' ? 'default' : 'destructive'}>
-                          {scanStatus(scan)}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-slate-500 py-8">
-                      No scans found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <ScanTable scans={scansData?.data ?? []} />
           </CardContent>
         </Card>
       </div>

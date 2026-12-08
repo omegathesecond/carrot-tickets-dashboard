@@ -1,3 +1,4 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,10 +13,11 @@ import { canOpenVenue } from '@/lib/permissions';
  */
 export function useMyVenue() {
   const { user } = useAuth();
+  const viewer = useViewerDashboard();
   return useQuery({
     queryKey: ['my-venue'],
     queryFn: () => apiClient.venue.mine(),
-    enabled: !!user && !user.isSuperAdmin && canOpenVenue(user),
+    enabled: !viewer.active && !!user && !user.isSuperAdmin && canOpenVenue(user),
     staleTime: 60_000,
   });
 }
