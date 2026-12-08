@@ -11,7 +11,7 @@ export function Layout() {
   // this state only drives the mobile drawer.
   const viewer = useViewerDashboard();
   const location = useLocation();
-  const hasViewerPage = /^\/events(?:\/[^/]+)?$/.test(location.pathname) || ['/sales-history', '/entry-scan', '/marketplace'].includes(location.pathname);
+  const hasViewerPage = /^\/events(?:\/[^/]+)?$/.test(location.pathname) || ['/sales-history', '/entry-scan', '/marketplace', '/financial'].includes(location.pathname);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (

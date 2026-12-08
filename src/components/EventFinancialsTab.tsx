@@ -1,3 +1,6 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
+import { viewerRequest } from '@/lib/viewerDashboard';
+import type { EventFinancials } from '@/types';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -143,12 +146,18 @@ function MoneyHeader({ firstColumn, showFees }: { firstColumn: string; showFees:
 }
 
 export function EventFinancialsTab({ eventId }: EventFinancialsTabProps) {
+  const viewer = useViewerDashboard();
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const { data: fin, isLoading, error } = useQuery({
-    queryKey: ['eventFinancials', eventId],
-    queryFn: () => apiClient.analytics.getEventFinancials(eventId),
-    enabled: !!eventId,
+    queryKey: ['eventFinancials', viewer.active ? viewer.dashboard?.grantId : 'owner', eventId],
+    queryFn: async () => viewer.active
+      ? (await viewerRequest<{ rows: EventFinancials[] }>(`/sections/financial?eventId=${encodeURIComponent(eventId)}`, viewer.token!)).rows[0]
+      : apiClient.analytics.getEventFinancials(eventId),
+    enabled: !!eventId && (!viewer.active || (!!viewer.token && !viewer.error && !!viewer.dashboard?.sections.includes('financial') && viewer.dashboard.events.some(event => event._id === eventId))),
+    refetchInterval: viewer.active ? 15000 : false,
   });
+
+  if (viewer.active && (viewer.error || !viewer.dashboard?.sections.includes('financial') || !viewer.dashboard.events.some(event => event._id === eventId))) return <p role="alert">{viewer.error || 'Access to this event was removed or has expired.'}</p>;
 
   if (isLoading) {
     return <div className="p-8 text-center text-slate-500 animate-pulse">Loading financials…</div>;

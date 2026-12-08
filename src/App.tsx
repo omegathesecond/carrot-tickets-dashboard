@@ -1,4 +1,5 @@
 import { ViewerDashboardProvider } from '@/contexts/ViewerDashboardProvider';
+import { ViewerFinancials } from '@/components/ViewerFinancials';
 import { ViewerEntryPage } from '@/pages/ViewerEntryPage';
 import { ViewerAccessPage } from '@/pages/ViewerAccessPage';
 import { useAuth } from '@/contexts/AuthContext';
@@ -112,7 +113,7 @@ function App() {
                   <Route path="users" element={<ViewUsersRoute><UsersPage /></ViewUsersRoute>} />
                   <Route path="reports" element={<ModerateSocialRoute><ReportsPage /></ModerateSocialRoute>} />
                   <Route path="wristbands" element={<WristbandsRoute><WristbandsPage /></WristbandsRoute>} />
-                  <Route path="financial" element={<div>Access not granted</div>} />
+                  <Route path="financial" element={<ViewerFinancials />} />
                   <Route path="dashboard-access" element={<ViewerAccessPage />} />
                   <Route path="settings" element={<AdminRoute><SettingsPage /></AdminRoute>} />
                   <Route path="organizers" element={<AdminRoute><OrganizersPage /></AdminRoute>} />
