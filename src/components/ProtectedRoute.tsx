@@ -1,3 +1,4 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ReactNode } from 'react';
@@ -8,6 +9,9 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading } = useAuth();
+
+  const viewer = useViewerDashboard();
+  if (viewer.active) return <>{children}</>;
 
   if (isLoading) {
     return (

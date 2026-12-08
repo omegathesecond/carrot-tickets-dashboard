@@ -1,3 +1,7 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
+import { ViewerDashboardProvider } from '@/contexts/ViewerDashboardProvider';
+import { ViewerFinancials } from '@/components/ViewerFinancials';
+import { ViewerEntryPage } from '@/pages/ViewerEntryPage';
 import { ViewerAccessPage } from '@/pages/ViewerAccessPage';
 import { useAuth } from '@/contexts/AuthContext';
 import { Guarantees } from '@/components/Guarantees';
@@ -74,17 +78,19 @@ const queryClient = new QueryClient({
 
 function DashboardHome() {
   const { user } = useAuth();
-  return user?.operatorType === 'services' ? <div className="p-6 max-w-6xl"><Guarantees /></div> : <DashboardPage />;
+  const viewer = useViewerDashboard();
+  return !viewer.active && user?.operatorType === 'services' ? <div className="p-6 max-w-6xl"><Guarantees /></div> : <DashboardPage />;
 }
 
 function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
+        <ViewerDashboardProvider><AuthProvider>
           <Router>
             <div className="w-full h-screen">
               <Routes>
+                <Route path="/viewer-entry" element={<ViewerEntryPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -109,6 +115,7 @@ function App() {
                   <Route path="users" element={<ViewUsersRoute><UsersPage /></ViewUsersRoute>} />
                   <Route path="reports" element={<ModerateSocialRoute><ReportsPage /></ModerateSocialRoute>} />
                   <Route path="wristbands" element={<WristbandsRoute><WristbandsPage /></WristbandsRoute>} />
+                  <Route path="financial" element={<ViewerFinancials />} />
                   <Route path="dashboard-access" element={<ViewerAccessPage />} />
                   <Route path="settings" element={<AdminRoute><SettingsPage /></AdminRoute>} />
                   <Route path="organizers" element={<AdminRoute><OrganizersPage /></AdminRoute>} />
@@ -184,7 +191,7 @@ function App() {
               <Toaster position="top-right" richColors />
             </div>
           </Router>
-        </AuthProvider>
+        </AuthProvider></ViewerDashboardProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

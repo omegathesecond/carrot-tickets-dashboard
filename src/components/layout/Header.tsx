@@ -1,3 +1,4 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { getOperatorContext, operatorLabel } from '@/lib/operatorContext';
 import { userDisplayName } from '@/lib/userName';
@@ -19,6 +20,7 @@ interface HeaderProps {
 
 export function Header({ onMenuClick }: HeaderProps) {
   const { user, logout } = useAuth();
+  const viewer = useViewerDashboard();
   const operatorTypeLabel = operatorLabel(getOperatorContext(user));
 
   const getInitials = () => {
@@ -51,10 +53,10 @@ export function Header({ onMenuClick }: HeaderProps) {
         <div className="min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <h1 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
-              {user?.businessName || operatorTypeLabel}
+              {viewer.active ? viewer.dashboard?.owner.name || 'Organizer dashboard' : user?.businessName || operatorTypeLabel}
             </h1>
             <span className="hidden sm:inline shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-600">
-              {operatorTypeLabel}
+              {viewer.active ? 'Viewer · Read only' : operatorTypeLabel}
             </span>
           </div>
           <p className="hidden sm:block text-xs text-slate-500">
@@ -68,7 +70,7 @@ export function Header({ onMenuClick }: HeaderProps) {
         </div>
       </div>
 
-      <DropdownMenu>
+      {viewer.active ? <Button variant="outline" onClick={viewer.exit}>Back to Carrot</Button> : <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="relative h-10 w-10 rounded-full">
             <Avatar className="h-10 w-10">
@@ -93,7 +95,7 @@ export function Header({ onMenuClick }: HeaderProps) {
             <span>Log out</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
     </header>
   );
 }

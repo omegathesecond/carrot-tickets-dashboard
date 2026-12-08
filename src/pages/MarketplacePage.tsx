@@ -1,3 +1,6 @@
+import { ApplicationHeading } from '@/components/marketplace/ApplicationHeading';
+import { ViewerApplications } from '@/components/ViewerApplications';
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { newOpportunity, certificateLabel } from '@/lib/marketplace';
 import { useEffect, useRef, useState } from 'react';
 import { apiClient as api } from '@/lib/api';
@@ -15,6 +18,11 @@ import type {
   Certificate,
 } from '@/types/marketplace';
 export function MarketplacePage() {
+  const viewer = useViewerDashboard();
+  return viewer.active ? <ViewerApplications /> : <OrganizerMarketplace />;
+}
+
+function OrganizerMarketplace() {
   const { user } = useAuth();
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [options, setOptions] = useState<MarketOptions>();
@@ -422,17 +430,7 @@ function ApplicationReview({
     );
   return (
     <article className="space-y-4 rounded-xl border bg-card p-5">
-      <div className="flex flex-wrap justify-between gap-3">
-        <div>
-          <h4 className="font-bold">{a.profile.businessName}</h4>
-          <p className="text-sm text-muted-foreground">
-            Submitted {new Date(a.createdAt).toLocaleString()}
-          </p>
-        </div>
-        <span className="text-sm capitalize">
-          {a.status} · Payment: {a.paymentStatus.replace('_', ' ')}
-        </span>
-      </div>
+      <ApplicationHeading application={a} />
       <div className="grid gap-4 text-sm sm:grid-cols-2">
         <div>
           <p>{a.profile.contactName}</p>

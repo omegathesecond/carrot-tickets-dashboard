@@ -1,5 +1,6 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { VerificationBanner } from '@/components/VerificationBanner';
@@ -7,6 +8,9 @@ import { VerificationBanner } from '@/components/VerificationBanner';
 export function Layout() {
   // The sidebar is a static column on desktop and a slide-in drawer on mobile;
   // this state only drives the mobile drawer.
+  const viewer = useViewerDashboard();
+  const location = useLocation();
+  const hasViewerPage = /^\/events(?:\/[^/]+)?$/.test(location.pathname) || ['/', '/sales-history', '/entry-scan', '/marketplace', '/financial', '/analytics'].includes(location.pathname);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -14,9 +18,9 @@ export function Layout() {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0">
         <Header onMenuClick={() => setSidebarOpen(true)} />
-        <VerificationBanner />
+        {!viewer.active && <VerificationBanner />}
         <main className="flex-1 overflow-auto [scrollbar-gutter:stable] bg-gradient-to-br from-amber-50 to-orange-50">
-          <Outlet />
+          {viewer.active && !hasViewerPage ? <p role="alert" className="p-6">Access not granted.</p> : <Outlet />}
         </main>
       </div>
     </div>
