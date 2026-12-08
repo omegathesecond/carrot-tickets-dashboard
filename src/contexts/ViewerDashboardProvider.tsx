@@ -16,7 +16,7 @@ export function ViewerDashboardProvider({ children }: { children: ReactNode }) {
     if (!token) return;
     let alive = true;
     async function refresh() {
-      try { const current = await viewerRequest<ViewerDashboard>('', token!); if (alive) { setDashboard(current); setError(''); } }
+      try { const current = await viewerRequest<ViewerDashboard>('', token!); if (current.expiresAt && new Date(current.expiresAt).getTime() <= Date.now()) throw new Error('Dashboard access has expired.'); if (alive) { setDashboard(current); setError(''); } }
       catch (e) { if (alive) { setDashboard(null); setError(e instanceof Error ? e.message : 'Could not verify dashboard access'); } }
       finally { if (alive) setLoading(false); }
     }
@@ -26,5 +26,17 @@ export function ViewerDashboardProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus', focus);
     return () => { alive = false; window.clearInterval(interval); window.removeEventListener('focus', focus); };
   }, [token]);
+  useEffect(() => {
+    if (!dashboard?.expiresAt) return;
+    const expiresAt = new Date(dashboard.expiresAt).getTime();
+    let timer: number;
+    const schedule = () => {
+      const remaining = expiresAt - Date.now();
+      if (remaining <= 0) { setDashboard(null); setError('Dashboard access has expired.'); return; }
+      timer = window.setTimeout(schedule, Math.min(remaining, 2147483647));
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [dashboard]);
   return <ViewerContext.Provider value={{ active: !!token, token, dashboard, loading, error, start, exit }}>{children}</ViewerContext.Provider>;
 }

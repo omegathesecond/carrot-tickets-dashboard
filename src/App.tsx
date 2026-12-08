@@ -1,3 +1,4 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { ViewerDashboardProvider } from '@/contexts/ViewerDashboardProvider';
 import { ViewerFinancials } from '@/components/ViewerFinancials';
 import { ViewerEntryPage } from '@/pages/ViewerEntryPage';
@@ -77,7 +78,8 @@ const queryClient = new QueryClient({
 
 function DashboardHome() {
   const { user } = useAuth();
-  return user?.operatorType === 'services' ? <div className="p-6 max-w-6xl"><Guarantees /></div> : <DashboardPage />;
+  const viewer = useViewerDashboard();
+  return !viewer.active && user?.operatorType === 'services' ? <div className="p-6 max-w-6xl"><Guarantees /></div> : <DashboardPage />;
 }
 
 function App() {

@@ -3,7 +3,7 @@ import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { EventFinancialsTab } from '@/components/EventFinancialsTab';
 export function ViewerFinancials() {
   const { active, dashboard, loading, error } = useViewerDashboard();
-  const [eventId, setEventId] = useState('');
+  const [eventId, setEventId] = useState(() => new URLSearchParams(window.location.search).get('eventId') || '');
   if (!active) return <p className="p-8">Access not granted.</p>;
   if (loading) return <p className="p-8">Loading dashboard access…</p>;
   if (error || !dashboard?.sections.includes('financial')) return <p role="alert" className="p-8">{error || 'Access to financial information was removed or has expired.'}</p>;

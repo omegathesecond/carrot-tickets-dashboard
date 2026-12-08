@@ -1,3 +1,6 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
+import { viewerRequest } from '@/lib/viewerDashboard';
+import type { DashboardStats, RevenueStats } from '@/types';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
@@ -36,29 +39,47 @@ import { paymentLabel } from '@/lib/payment';
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const viewer = useViewerDashboard();
+  const [eventId, setEventId] = useState(() => new URLSearchParams(window.location.search).get('eventId') || '');
+  const allowed = !!viewer.dashboard?.sections.includes('dashboard') && !!eventId && viewer.dashboard.events.some(event => event._id === eventId);
   const [dateRange, setDateRange] = useState<DateRange>({
     startDate: undefined,
     endDate: undefined,
     preset: 'all',
   });
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: ownerStats, isLoading: statsLoading } = useQuery({
     queryKey: ['dashboardStats', dateRange],
+    enabled: !viewer.active,
     queryFn: () => apiClient.analytics.getDashboardStats({
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
     }),
   });
 
-  const { data: revenueStats, isLoading: revenueLoading } = useQuery({
+  const { data: ownerRevenue, isLoading: revenueLoading } = useQuery({
     queryKey: ['revenueStats', dateRange],
+    enabled: !viewer.active,
     queryFn: () => apiClient.analytics.getRevenueStats({
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
     }),
   });
 
-  const isLoading = statsLoading || revenueLoading;
+  const scoped = useQuery({
+    queryKey: ['viewer-dashboard', viewer.dashboard?.grantId, eventId],
+    queryFn: async () => (await viewerRequest<{ rows: { stats: DashboardStats; revenue: RevenueStats }[] }>(`/sections/dashboard?eventId=${encodeURIComponent(eventId)}`, viewer.token!)).rows[0],
+    enabled: viewer.active && !!viewer.token && allowed && !viewer.error,
+    refetchInterval: viewer.active ? 15000 : false, retry: false,
+  });
+  if (viewer.active && viewer.loading) return <p className="p-8">Loading dashboard access…</p>;
+  if (viewer.active && (viewer.error || !viewer.dashboard?.sections.includes('dashboard'))) return <p role="alert" className="p-8">{viewer.error || 'Dashboard access was removed or has expired.'}</p>;
+  if (viewer.active && !eventId) return <div className="p-8"><h1 className="text-3xl font-bold">Dashboard</h1><label>Event <select aria-label="Select event" value={eventId} onChange={event => setEventId(event.target.value)}><option value="">Select an event</option>{viewer.dashboard?.events.map(event => <option key={event._id} value={event._id}>{event.name}</option>)}</select></label></div>;
+  if (viewer.active && !allowed) return <p role="alert" className="p-8">Access to this event was removed.</p>;
+  if (viewer.active && scoped.isError) return <p role="alert" className="p-8">{scoped.error.message}</p>;
+  const stats = viewer.active ? scoped.data?.stats : ownerStats;
+  const revenueStats = viewer.active ? scoped.data?.revenue : ownerRevenue;
+  const isLoading = viewer.active ? scoped.isPending : statsLoading || revenueLoading;
 
   if (isLoading) {
     return <div className="p-8"><div className="animate-pulse">Loading...</div></div>;
@@ -110,7 +131,7 @@ export function DashboardPage() {
       color: 'text-purple-600 bg-purple-50',
     },
     // Hidden for sales-only accounts (resellers) that can't scan entries.
-    ...(hasPermission(user, TicketsPermission.VIEW_SCANS)
+    ...((viewer.active || hasPermission(user, TicketsPermission.VIEW_SCANS))
       ? [
           {
             title: "Today's Scans",
@@ -131,7 +152,7 @@ export function DashboardPage() {
           <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
           <p className="text-slate-600">Overview of your ticketing business</p>
         </div>
-        <DateRangePicker value={dateRange} onChange={setDateRange} />
+        {viewer.active ? <label>Event <select aria-label="Select event" value={eventId} onChange={event => setEventId(event.target.value)}>{viewer.dashboard?.events.map(event => <option key={event._id} value={event._id}>{event.name}</option>)}</select></label> : <DateRangePicker value={dateRange} onChange={setDateRange} />}
       </div>
 
       {/* Stats Cards — compact, matching the Events page */}

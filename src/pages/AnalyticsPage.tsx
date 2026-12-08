@@ -1,3 +1,6 @@
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
+import { viewerRequest } from '@/lib/viewerDashboard';
+import type { RevenueStats } from '@/types';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
@@ -13,16 +16,32 @@ import { paymentLabel } from '@/lib/payment';
 const COLORS = ['#f97316', '#fb923c', '#fdba74', '#fed7aa'];
 
 export function AnalyticsPage() {
+  const viewer = useViewerDashboard();
+  const [eventId, setEventId] = useState(() => new URLSearchParams(window.location.search).get('eventId') || '');
   const [channel, setChannel] = useState<string>('all');
+  const allowed = !!viewer.dashboard?.sections.includes('reports') && !!eventId && viewer.dashboard.events.some(event => event._id === eventId);
 
-  const { data: revenueStats, isLoading } = useQuery({
+  const { data: ownerRevenue, isLoading } = useQuery({
     queryKey: ['revenueStats', channel],
+    enabled: !viewer.active,
     queryFn: () => apiClient.analytics.getRevenueStats({
       ...(channel !== 'all' ? { channel: channel as 'online' | 'box_office' | 'reseller_pos' } : {}),
     }),
   });
 
-  if (isLoading) return <div className="p-8">Loading...</div>;
+  const scoped = useQuery({
+    queryKey: ['viewer-reports', viewer.dashboard?.grantId, eventId],
+    queryFn: async () => (await viewerRequest<{ rows: RevenueStats[] }>(`/sections/reports?eventId=${encodeURIComponent(eventId)}`, viewer.token!)).rows[0],
+    enabled: viewer.active && !!viewer.token && allowed && !viewer.error,
+    refetchInterval: viewer.active ? 15000 : false, retry: false,
+  });
+  if (viewer.active && viewer.loading) return <p className="p-8">Loading dashboard access…</p>;
+  if (viewer.active && (viewer.error || !viewer.dashboard?.sections.includes('reports'))) return <p role="alert" className="p-8">{viewer.error || 'Report access was removed or has expired.'}</p>;
+  if (viewer.active && !eventId) return <div className="p-8"><h1 className="text-3xl font-bold">Analytics</h1><label>Event <select aria-label="Select event" value={eventId} onChange={event => setEventId(event.target.value)}><option value="">Select an event</option>{viewer.dashboard?.events.map(event => <option key={event._id} value={event._id}>{event.name}</option>)}</select></label></div>;
+  if (viewer.active && !allowed) return <p role="alert" className="p-8">Access to this event was removed.</p>;
+  if (viewer.active && scoped.isError) return <p role="alert" className="p-8">{scoped.error.message}</p>;
+  if (viewer.active ? scoped.isPending : isLoading) return <div className="p-8">Loading...</div>;
+  const revenueStats = viewer.active ? scoped.data : ownerRevenue;
 
   const paymentMethodData = revenueStats?.revenueByPaymentMethod?.map(pm => ({
     name: paymentLabel(pm.method),
@@ -49,6 +68,7 @@ export function AnalyticsPage() {
 
       <div className="flex flex-wrap gap-4 items-end">
         <div className="space-y-2">
+          {viewer.active ? <label>Event <select aria-label="Select event" value={eventId} onChange={event => setEventId(event.target.value)}>{viewer.dashboard?.events.map(event => <option key={event._id} value={event._id}>{event.name}</option>)}</select></label> : <>
           <Label>Channel</Label>
           <Select value={channel} onValueChange={setChannel}>
             <SelectTrigger className="w-44"><SelectValue placeholder="All" /></SelectTrigger>
@@ -58,7 +78,7 @@ export function AnalyticsPage() {
               <SelectItem value="box_office">Organizer</SelectItem>
               <SelectItem value="reseller_pos">Reseller POS</SelectItem>
             </SelectContent>
-          </Select>
+          </Select></>}
         </div>
       </div>
 
