@@ -1,3 +1,4 @@
+import { validateVideoDuration } from '@/lib/videoDuration';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -92,6 +93,8 @@ export function UpdateComposer() {
       if (kind === 'video' && file.size > MAX_VIDEO_BYTES) {
         throw new Error('Video must be under 100MB');
       }
+
+      if (kind === 'video') await validateVideoDuration(file);
 
       const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
       const contentType = file.type;
