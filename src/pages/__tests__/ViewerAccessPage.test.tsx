@@ -52,3 +52,14 @@ it('invites an existing organizer without treating its id as a buyer id', async 
   fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
   await waitFor(() => expect(invite).toHaveBeenCalledWith('owner', { recipientVendorId: 'organizer1', allEvents: false, eventIds: ['event1'], sections: ['events'] }));
 });
+
+it('sends only an owner-selected expiry, in the current timezone', async () => {
+  setup();
+  fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'Ada' } });
+  fireEvent.click(await screen.findByRole('button', { name: /Ada.*@ada/ }));
+  fireEvent.click(await screen.findByLabelText('Allowed event'));
+  fireEvent.click(screen.getByLabelText('Events'));
+  fireEvent.change(screen.getByLabelText('Expires (optional)'), { target: { value: '2030-12-12T12:00' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+  await waitFor(() => expect(invite).toHaveBeenCalledWith('owner', { buyerId: 'buyer1', allEvents: false, eventIds: ['event1'], sections: ['events'], expiresAt: new Date('2030-12-12T12:00').toISOString() }));
+});

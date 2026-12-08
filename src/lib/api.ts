@@ -3083,4 +3083,4 @@ export interface CashControlReport extends DeskTopupTotals {
   collections: CashCollectionRow[];
 }
 
-export interface ViewerGrant { _id: string; buyerId: string; buyer: { name?: string; username?: string } | null; status: 'invited' | 'accepted' | 'revoked'; allEvents: boolean; eventIds: string[]; sections: string[] }
+export interface ViewerGrant { _id: string; buyerId: string; buyer: { name?: string; username?: string } | null; status: 'invited' | 'accepted' | 'rejected' | 'revoked'; expiresAt?: string; allEvents: boolean; eventIds: string[]; sections: string[] }
