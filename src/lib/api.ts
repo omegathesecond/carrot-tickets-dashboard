@@ -1,3 +1,4 @@
+import type { GrowthWalletData, GrowthActivityParams, GrowthActivityData } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
@@ -150,6 +151,15 @@ export class ApiClient {
     this.refreshToken = refreshToken;
     return refreshToken;
   }
+
+  growthWallet = {
+    dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
+    activity: (params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
+    sync: () => this.request<{ processed: number; failed: number }>('/tickets/growth-wallet/sync', { method: 'POST' }),
+    reserve: (input: { offerId: string; eventId: string; points: number; requestKey: string }) => this.request('/tickets/growth-wallet/redemptions', { method: 'POST', body: JSON.stringify(input) }),
+    cancel: (id: string) => this.request(`/tickets/growth-wallet/redemptions/${id}/cancel`, { method: 'POST' }),
+    export: (params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-dev-rewards-ledger.csv'),
+  };
 
   marketplace<T>(path: string, options?: RequestInit): Promise<T> {
     return this.request<T>('/marketplace' + path, options);

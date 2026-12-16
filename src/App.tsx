@@ -72,6 +72,7 @@ import { BookingsPage } from '@/pages/BookingsPage';
 const GrowthWallet = lazy(() =>
   import('@/features/growth-wallet/GrowthWallet').then(module => ({ default: module.GrowthWallet }))
 );
+const LiveGrowthWallet = lazy(() => import('@/features/growth-wallet/LiveGrowthWallet').then(module => ({ default: module.LiveGrowthWalletRoute })));
 const walletLoading = <p className="p-6" role="status">Loading Growth Wallet preview…</p>;
 
 const queryClient = new QueryClient({
@@ -120,7 +121,7 @@ function App() {
                 >
                   <Route index element={<DashboardHome />} />
                   {growthWalletPreviewEnabled && (
-                    <Route path="growth-wallet" element={<Suspense fallback={walletLoading}><GrowthWallet /></Suspense>} />
+                    <Route path="growth-wallet" element={<Suspense fallback={walletLoading}><LiveGrowthWallet /></Suspense>} />
                   )}
                   <Route path="events" element={<EventsPage />} />
                   <Route path="provider/guarantees" element={<div className="p-6 max-w-6xl"><Guarantees /></div>} />

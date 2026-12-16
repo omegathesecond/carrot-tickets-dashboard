@@ -1,0 +1,841 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Activity,
+  ArrowRight,
+  Check,
+  Crown,
+  Gift,
+  Hourglass,
+  Info,
+  RefreshCw,
+  ShieldCheck,
+  Ticket,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
+import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
+import { formatMoney } from '@/lib/currency';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Panel, Stat } from './WalletUI';
+import { Breakdown, TrendChart } from './WalletCharts';
+import { LiveActivityLedger } from './LiveActivityLedger';
+import { tabs, type WalletTab } from './navigation';
+import type { GrowthOffer, GrowthWalletData } from '@/types/growthWallet';
+import './growth-wallet.css';
+
+const points = (value: number) => `${value.toLocaleString('en-US')} pts`;
+const tiers = [
+  { name: 'Starter', threshold: 0 },
+  { name: 'Silver', threshold: 1000 },
+  { name: 'Gold', threshold: 5000 },
+  { name: 'Platinum', threshold: 10000 },
+];
+function LiveLevel({ data }: { data: GrowthWalletData }) {
+  const tickets = data.stats.qualifyingTickets;
+  const current = [...tiers].reverse().find((t) => tickets >= t.threshold)!;
+  const next = tiers.find((t) => t.threshold > tickets);
+  const target = next?.threshold ?? 10000;
+  const progress = Math.min(100, (tickets / target) * 100);
+  return (
+    <>
+      <div className="gw-level-hero">
+        <div className="gw-medal">
+          <Crown size={38} />
+        </div>
+        <div>
+          <p className="gw-eyebrow">
+            DEV PILOT · EARNED FROM QUALIFYING TICKETS
+          </p>
+          <h2>Carrot {current.name} Organiser</h2>
+          <p>
+            Current pilot earning rate: {data.policy.pointsPerTicket} points per
+            paid ticket.
+          </p>
+        </div>
+      </div>
+      <div className="gw-level-progress">
+        <div className="gw-row">
+          <b>{next ? `Progress to ${next.name}` : 'Platinum target reached'}</b>
+          <span>{progress.toFixed(1)}%</span>
+        </div>
+        <div
+          className="gw-progress"
+          role="progressbar"
+          aria-label="Qualifying ticket progress"
+          aria-valuenow={Math.min(tickets, target)}
+          aria-valuemin={0}
+          aria-valuemax={target}
+        >
+          <div style={{ width: `${progress}%` }} />
+        </div>
+        <div className="gw-row">
+          <b>
+            {tickets.toLocaleString()} / {target.toLocaleString()} qualifying
+            tickets
+          </b>
+          <span>
+            {next
+              ? `${(target - tickets).toLocaleString()} to go`
+              : 'Target reached'}
+          </span>
+        </div>
+        <p>
+          Dev thresholds only. Tier multipliers, discounts and faster payouts
+          are not active.
+        </p>
+      </div>
+    </>
+  );
+}
+export function LiveGrowthWalletRoute() {
+  const { user } = useAuth();
+  const viewer = useViewerDashboard();
+  if (viewer.active || user?.userType !== 'vendor')
+    return (
+      <div role="alert" className="p-6">
+        Growth Wallet is available to the organiser owner only.
+      </div>
+    );
+  return (
+    <LiveGrowthWallet
+      ownerId={user._id}
+      ownerName={user.businessName || 'Your organiser account'}
+    />
+  );
+}
+export function LiveGrowthWallet({
+  ownerName,
+  ownerId,
+}: {
+  ownerName: string;
+  ownerId: string;
+}) {
+  const cache = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const tab: WalletTab =
+    tabs.find(([value]) => value === params.get('tab'))?.[0] ?? 'overview';
+  const navigate = (value: string) =>
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set('tab', value);
+      return next;
+    });
+  const [months, setMonths] = useState(6);
+  const [category, setCategory] = useState('All rewards');
+  const [review, setReview] = useState<{
+    offer: GrowthOffer;
+    requestKey: string;
+  } | null>(null);
+  const [eventId, setEventId] = useState('');
+  const [notice, setNotice] = useState('');
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const dashboard = useQuery({
+    queryKey: ['growth-wallet', ownerId, 'dashboard'],
+    queryFn: () => apiClient.growthWallet.dashboard(),
+    refetchInterval: 30000,
+    retry: 1,
+  });
+  const invalidate = () =>
+    cache.invalidateQueries({ queryKey: ['growth-wallet'] });
+  const sync = useMutation({
+    mutationFn: () => apiClient.growthWallet.sync(),
+    onSuccess: async (result) => {
+      setNotice(
+        result.failed
+          ? `${result.failed} sale(s) need repair. See the processing details below.`
+          : `Reconciled ${result.processed} ticket sale(s).`,
+      );
+      await invalidate();
+    },
+  });
+  const reserve = useMutation({
+    mutationFn: async () => {
+      if (!review || !eventId)
+        throw new Error(
+          'Choose one of your eligible events before confirming.',
+        );
+      return apiClient.growthWallet.reserve({
+        offerId: review.offer.id,
+        eventId,
+        points: review.offer.points,
+        requestKey: review.requestKey,
+      });
+    },
+    onSuccess: async () => {
+      setReview(null);
+      setNotice(
+        'Points reserved. Your request is saved and awaiting staff fulfilment.',
+      );
+      await invalidate();
+    },
+  });
+  const cancel = useMutation({
+    mutationFn: (id: string) => apiClient.growthWallet.cancel(id),
+    onSuccess: async () => {
+      setNotice(
+        'Request cancelled. Reserved points were returned to your rewards account.',
+      );
+      await invalidate();
+    },
+  });
+  if (dashboard.isPending)
+    return (
+      <div className="gw">
+        <div className="gw-content">
+          <p role="status">Loading your dev Growth Wallet…</p>
+        </div>
+      </div>
+    );
+  if (dashboard.isError)
+    return (
+      <div className="gw">
+        <div className="gw-content gw-error" role="alert">
+          <h2>Could not load Growth Wallet</h2>
+          <p>{dashboard.error.message}</p>
+          <Button onClick={() => dashboard.refetch()}>
+            Retry Growth Wallet
+          </Button>
+        </div>
+      </div>
+    );
+  const data = dashboard.data;
+  const clean =
+    data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
+  const rate = data.policy.pointsPerTicket;
+  const movementError = sync.error || cancel.error;
+  const headline = (
+    <div className="gw-stats">
+      <Stat
+        primary
+        label="Available Carrot Points"
+        value={points(data.balance.available)}
+        detail="Cleared points available for rewards"
+        icon={Wallet}
+      />
+      <Stat
+        label="Pending points"
+        value={points(data.balance.pending)}
+        detail={`${data.policy.holdSeconds}-second dev clearing hold`}
+        icon={Hourglass}
+      />
+      <Stat
+        label="Net points earned"
+        value={points(data.stats.netPoints)}
+        detail="Gross awards less refund reversals"
+        icon={Gift}
+      />
+      <Stat
+        label="Qualifying paid tickets"
+        value={data.stats.qualifyingTickets.toLocaleString()}
+        detail="Since this dev pilot started"
+        icon={Ticket}
+      />
+      <Stat
+        label="Reserved points"
+        value={points(data.balance.reserved)}
+        detail="Awaiting staff fulfilment"
+        icon={Activity}
+      />
+    </div>
+  );
+  const trend = data.months.map((m) => ({ month: m.month, rewards: m.points }));
+  const earned = (
+    <Panel
+      title="Ticket rewards earned"
+      eyebrow="Net points by original sale month · UTC"
+      action={
+        <select
+          aria-label="Earnings chart period"
+          value={months}
+          onChange={(e) => setMonths(Number(e.target.value))}
+        >
+          <option value={6}>Last 6 months</option>
+          <option value={3}>Last 3 months</option>
+        </select>
+      }
+    >
+      {trend.length ? (
+        <TrendChart
+          months={months}
+          data={trend}
+          formatValue={points}
+          label="Monthly ticket reward points"
+        />
+      ) : (
+        <div className="gw-empty">
+          <h3>No qualifying ticket sales yet</h3>
+          <p>Sell a paid ticket on dev, then sync your rewards.</p>
+        </div>
+      )}
+    </Panel>
+  );
+  const contribution = (
+    <Panel
+      title="Your rewards by contribution"
+      eyebrow="Ticketing is the active pilot source"
+    >
+      {data.stats.netPoints > 0 ? (
+        <Breakdown
+          data={[
+            {
+              name: 'Paid event tickets',
+              detail: `${rate} points per eligible ticket`,
+              value: data.stats.netPoints,
+              color: '#ff7518',
+            },
+          ]}
+          formatValue={points}
+          caption="Net ticket rewards"
+        />
+      ) : (
+        <p className="gw-subtitle">
+          Confirmed paid ticket sales created after the pilot starts earn
+          points. Acquisition and other service rewards are not enabled yet.
+        </p>
+      )}
+    </Panel>
+  );
+  const requests = (
+    <Panel
+      title="Your redemption requests"
+      eyebrow={`Latest ${data.redemptions.length} of ${data.redemptionCount} saved requests`}
+    >
+      <ul className="gw-requests">
+        {data.redemptions.map((r) => (
+          <li key={r.id}>
+            <Gift size={18} />
+            <div>
+              <b>{r.offerName}</b>
+              <small>
+                {r.eventName} · {new Date(r.createdAt).toLocaleString()}
+              </small>
+              <small>
+                {r.status === 'reserved'
+                  ? 'Awaiting staff fulfilment'
+                  : r.status === 'fulfilled'
+                    ? 'Staff confirmed fulfilment'
+                    : 'Cancelled'}{' '}
+                · {r.id}
+              </small>
+              {r.completionReference && <small>{r.completionReference}</small>}
+            </div>
+            <span>{points(r.points)}</span>
+            {r.status === 'reserved' && (
+              <Button
+                variant="outline"
+                disabled={cancel.isPending}
+                onClick={() => cancel.mutate(r.id)}
+              >
+                Cancel request
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!data.redemptions.length && (
+        <p className="gw-subtitle">
+          No requests yet. Reviewing an offer does not spend points;
+          confirmation reserves them.
+        </p>
+      )}
+    </Panel>
+  );
+  return (
+    <div className="gw">
+      <div className="gw-content">
+        <div className="gw-preview-banner">
+          <span>
+            <Info size={16} />
+            <b>DEV PILOT</b> Connected to dev ticket sales and the persistent
+            rewards ledger. Test rules; no production funds.
+          </span>
+          <button onClick={() => setRulesOpen(true)}>Reward rules</button>
+        </div>
+        <header className="gw-heading">
+          <div>
+            <p className="gw-eyebrow">{ownerName}</p>
+            <h1>
+              Organizer <span>Growth Wallet</span>
+            </h1>
+            <p>Build value from the paid activity your events create.</p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => sync.mutate()}
+            disabled={sync.isPending}
+          >
+            <RefreshCw size={15} />
+            {sync.isPending ? 'Syncing…' : 'Sync ticket rewards'}
+          </Button>
+        </header>
+        {notice && (
+          <p role="status" className="gw-live-notice">
+            {notice}
+          </p>
+        )}
+        {movementError && (
+          <p role="alert" className="gw-error">
+            {movementError.message}
+          </p>
+        )}
+        {data.balance.debt > 0 && (
+          <div role="alert" className="gw-error">
+            <h3>{points(data.balance.debt)} refund shortfall</h3>
+            <p>
+              Some reversed points were already reserved or redeemed. New
+              redemptions are blocked. Cancel unfulfilled requests or ask staff
+              to review. Ticket-sale payouts are unaffected.
+            </p>
+          </div>
+        )}
+        {!clean && (
+          <Panel title="Some ticket rewards are still processing">
+            <p>
+              {data.processing.failedSales} sale(s) need repair.
+              {data.processing.hasMoreToSync
+                ? ' More source changes are waiting for reconciliation.'
+                : ''}
+            </p>
+            {data.processing.issues.map((i) => (
+              <p key={i.saleId} className="gw-note">
+                Sale {i.saleId}: {i.message} · {i.attempts} attempt(s)
+              </p>
+            ))}
+            <p className="gw-note">
+              Processing failures are retried and remain visible. Redemptions
+              stay blocked until the queue is clear.
+            </p>
+          </Panel>
+        )}
+        <Tabs value={tab} onValueChange={navigate}>
+          <div className="gw-tabs-scroll">
+            <TabsList className="gw-tabs">
+              {tabs.map(([value, label]) => (
+                <TabsTrigger key={value} value={value}>
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          <TabsContent value="overview" className="gw-tab-content">
+            {headline}
+            <div className="gw-two-col">
+              {contribution}
+              {earned}
+            </div>
+            <div className="gw-two-col">
+              <Panel title="Put your points to work">
+                <p className="gw-subtitle">
+                  Review a reward, choose your event and confirm a request.
+                  Points stay reserved until staff confirm fulfilment or you
+                  cancel.
+                </p>
+                <Button className="mt-4" onClick={() => navigate('redeem')}>
+                  Explore rewards <ArrowRight size={14} />
+                </Button>
+              </Panel>
+              <Panel
+                title="What this pilot earns"
+                eyebrow={`Policy ${data.policy.key}`}
+              >
+                <ul className="gw-checks">
+                  <li>
+                    <Check />
+                    {rate} points for each paid, issued ticket.
+                  </li>
+                  <li>
+                    <Check />
+                    Free tickets and reseller allocation blocks are excluded.
+                  </li>
+                  <li>
+                    <Check />
+                    Refunds and cancelled events reverse the affected points.
+                  </li>
+                  <li>
+                    <ShieldCheck />
+                    Ticket proceeds and reward points stay separate.
+                  </li>
+                </ul>
+              </Panel>
+            </div>
+            <LiveLevel data={data} />
+          </TabsContent>
+          <TabsContent value="audience" className="gw-tab-content">
+            <div className="gw-section-heading">
+              <div>
+                <h2>Your ticket audience</h2>
+                <p>
+                  Aggregated qualifying ticket activity since{' '}
+                  {new Date(data.policy.startsAt).toLocaleDateString()}.
+                </p>
+              </div>
+            </div>
+            <div className="gw-four-stats">
+              <Stat
+                primary
+                label="Registered buyers activated"
+                value={data.stats.registeredCustomers.toLocaleString()}
+                detail="Distinct registered buyers; excludes guests"
+                icon={Users}
+              />
+              <Stat
+                label="Guest sales"
+                value={data.stats.guestSales.toLocaleString()}
+                detail="Transactions; not a count of unique people"
+                icon={Ticket}
+              />
+              <Stat
+                label="Qualifying sales"
+                value={data.stats.qualifyingSales.toLocaleString()}
+                detail="Sales with remaining eligible tickets"
+                icon={Activity}
+              />
+              <Stat
+                label="Net reward points"
+                value={points(data.stats.netPoints)}
+                detail="After refund and cancellation reversals"
+                icon={Gift}
+              />
+            </div>
+            <Panel title="Ticket spend influenced by your events">
+              <div className="gw-mini-stats">
+                {data.spendByCurrency.map((s) => (
+                  <div key={s.currency}>
+                    <strong>
+                      {formatMoney(s.cents / 100, s.currency, { decimals: 2 })}
+                    </strong>
+                    <span>
+                      {s.currency} confirmed ticket face value after refunds
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {!data.spendByCurrency.length && (
+                <p className="gw-subtitle">No qualifying ticket spend yet.</p>
+              )}
+              <p className="gw-note">
+                Currencies are reported separately. Individual buyers and
+                private purchases are not exposed.
+              </p>
+            </Panel>
+            <Panel title="Acquisition attribution">
+              <p className="gw-subtitle">
+                This pilot measures buyers activated by your event ticket sales.
+                First-introduction links, originator rewards and cross-event
+                referral splits are not active yet. Existing users can earn your
+                event ticket rewards equally.
+              </p>
+            </Panel>
+          </TabsContent>
+          <TabsContent value="earnings" className="gw-tab-content">
+            {headline}
+            <div className="gw-two-col">
+              {contribution}
+              {earned}
+            </div>
+            <LiveActivityLedger ownerId={ownerId} />
+          </TabsContent>
+          <TabsContent value="rewards" className="gw-tab-content">
+            {headline}
+            <div className="gw-two-col">
+              <Panel title="Your points, reconciled">
+                <div className="gw-reconciliation">
+                  <p>
+                    <span>Gross points awarded</span>
+                    <b>{points(data.stats.grossPoints)}</b>
+                  </p>
+                  <p>
+                    <span>Refund / cancellation reversals</span>
+                    <b>− {points(data.stats.reversedPoints)}</b>
+                  </p>
+                  <p>
+                    <span>Net earned</span>
+                    <b>{points(data.stats.netPoints)}</b>
+                  </p>
+                  <p>
+                    <span>
+                      Pending + available − shortfall + reserved + redeemed
+                    </span>
+                    <b>
+                      {points(
+                        data.balance.pending +
+                          data.balance.available -
+                          data.balance.debt +
+                          data.balance.reserved +
+                          data.balance.redeemed,
+                      )}
+                    </b>
+                  </p>
+                </div>
+                <p className="gw-note">
+                  Each bucket is checked against the journal when this page
+                  loads. Redeemed: {points(data.balance.redeemed)}.
+                </p>
+              </Panel>
+              <Panel title="Currency credits">
+                <p className="gw-subtitle">
+                  Currency rewards are not enabled in this ticket pilot.
+                  Marketing, cashless, supplier and ticket-fee currency credits
+                  have not been issued.
+                </p>
+                <p className="gw-note">
+                  Points do not imply a cash value or withdrawal entitlement.
+                  Your event payouts remain in the existing event financials.
+                </p>
+                <Button variant="outline" onClick={() => setRulesOpen(true)}>
+                  Read pilot rules
+                </Button>
+              </Panel>
+            </div>
+            {requests}
+          </TabsContent>
+          <TabsContent value="redeem" className="gw-tab-content">
+            <div className="gw-redeem-hero">
+              <div>
+                <p className="gw-eyebrow">MAKE YOUR NEXT EVENT GO FURTHER</p>
+                <h2>Use your Carrot Points.</h2>
+                <p>
+                  Requests persist on dev. Staff review and confirm fulfilment
+                  separately.
+                </p>
+              </div>
+              <div className="gw-hero-points">
+                <Gift size={30} />
+                <strong>{data.balance.available.toLocaleString()}</strong>
+                <span>available Carrot Points</span>
+              </div>
+            </div>
+            <div className="gw-chips" aria-label="Filter reward catalogue">
+              {[
+                'All rewards',
+                ...new Set(data.catalogue.map((o) => o.category)),
+              ].map((c) => (
+                <button
+                  aria-pressed={category === c}
+                  key={c}
+                  onClick={() => setCategory(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <div className="gw-offers">
+              {data.catalogue
+                .filter(
+                  (o) => category === 'All rewards' || o.category === category,
+                )
+                .map((o, i) => (
+                  <div className="gw-offer" key={o.id}>
+                    <div
+                      className={`gw-offer-art gw-art-${['spotlight', 'purple', 'blue', 'pink', 'green'][i % 5]}`}
+                    >
+                      <span>CARROT REWARDS · DEV</span>
+                      <Gift size={30} />
+                      <strong>{o.category.toUpperCase()}</strong>
+                    </div>
+                    <div className="gw-offer-body">
+                      <h3>{o.name}</h3>
+                      <p>{o.description}</p>
+                      <strong className="gw-offer-price">
+                        {points(o.points)}
+                      </strong>
+                      <Button
+                        disabled={
+                          data.balance.available < o.points ||
+                          !clean ||
+                          data.balance.debt > 0 ||
+                          !data.events.length
+                        }
+                        onClick={() => {
+                          reserve.reset();
+                          setReview({
+                            offer: o,
+                            requestKey: crypto.randomUUID(),
+                          });
+                          setEventId('');
+                        }}
+                      >
+                        Review reward <ArrowRight size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+            {!data.events.length && (
+              <p role="status">
+                Publish one of your own events on dev before requesting an event
+                reward.
+              </p>
+            )}
+            {requests}
+          </TabsContent>
+          <TabsContent value="levels" className="gw-tab-content">
+            <LiveLevel data={data} />
+            <div className="gw-levels">
+              {tiers.map((t) => (
+                <div
+                  key={t.name}
+                  className={
+                    data.stats.qualifyingTickets >= t.threshold
+                      ? 'gw-current-level'
+                      : ''
+                  }
+                >
+                  <Crown />
+                  <h3>{t.name}</h3>
+                  <b>{t.threshold.toLocaleString()} qualifying tickets</b>
+                  <span>Dev pilot threshold</span>
+                </div>
+              ))}
+            </div>
+            <Panel title="Benefits and partnerships">
+              <p className="gw-subtitle">
+                The active earning rule stays {rate} points per eligible paid
+                ticket at every level. Tier multipliers, Preferred/Exclusive
+                agreements, discounts and payout-speed benefits need agreed
+                terms and are not enabled by this pilot.
+              </p>
+            </Panel>
+          </TabsContent>
+          <TabsContent value="activity" className="gw-tab-content">
+            {headline}
+            <LiveActivityLedger ownerId={ownerId} />
+          </TabsContent>
+        </Tabs>
+        <footer className="gw-footer">
+          <span>
+            <ShieldCheck size={14} />
+            Reward points are separate from ticket-sale payouts.
+          </span>
+          <span>
+            Last processed:{' '}
+            {data.stats.lastProcessedAt
+              ? new Date(data.stats.lastProcessedAt).toLocaleString()
+              : 'No sales processed yet'}
+          </span>
+        </footer>
+        <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
+          <DialogContent className="gw-dialog">
+            <DialogHeader>
+              <DialogTitle>Dev ticket reward rules</DialogTitle>
+              <DialogDescription>
+                Test rules apply to dev only and do not approve production
+                economics.
+              </DialogDescription>
+            </DialogHeader>
+            <ul className="gw-checks">
+              <li>
+                <Check />
+                {rate} points per eligible paid ticket, from sales created after{' '}
+                {new Date(data.policy.startsAt).toLocaleString()}.
+              </li>
+              <li>
+                <Check />
+                Paid tickets must be issued; pending/failed payments do not
+                earn.
+              </li>
+              <li>
+                <Check />
+                Points clear after a {data.policy.holdSeconds}-second dev test
+                hold.
+              </li>
+              <li>
+                <Check />
+                Free tickets and reseller allocations are excluded.
+              </li>
+              <li>
+                <Check />
+                Refunds/cancelled events append reversals, including partial
+                refunds.
+              </li>
+              <li>
+                <Check />
+                Requests reserve points; cancellation releases them. Staff
+                confirm fulfilment.
+              </li>
+            </ul>
+            <p>
+              Originator splits, other services, currency credits, expiry and
+              tier multipliers are not active. Previously spent reversed points
+              become a visible shortfall; event payouts are never debited.
+            </p>
+          </DialogContent>
+        </Dialog>
+        <Dialog
+          open={!!review}
+          onOpenChange={(open) => {
+            if (!open && !reserve.isPending) setReview(null);
+          }}
+        >
+          <DialogContent className="gw-dialog">
+            <DialogHeader>
+              <DialogTitle>Review reward request</DialogTitle>
+              <DialogDescription>
+                Confirmation reserves points on dev. No promotion, notification,
+                service booking or payment happens automatically.
+              </DialogDescription>
+            </DialogHeader>
+            {review && (
+              <>
+                <div className="gw-review">
+                  <h3>{review.offer.name}</h3>
+                  <p>{review.offer.description}</p>
+                  <div>
+                    <span>Points to reserve</span>
+                    <b>{points(review.offer.points)}</b>
+                  </div>
+                  <div>
+                    <span>Available after reservation</span>
+                    <b>
+                      {points(data.balance.available - review.offer.points)}
+                    </b>
+                  </div>
+                </div>
+                <label className="gw-event-picker">
+                  Choose your event
+                  <select
+                    aria-label="Reward event"
+                    value={eventId}
+                    onChange={(e) => setEventId(e.target.value)}
+                  >
+                    <option value="">Select an eligible event</option>
+                    {data.events.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {reserve.isError && <p role="alert">{reserve.error.message}</p>}
+                <Button
+                  disabled={
+                    reserve.isPending ||
+                    !eventId ||
+                    data.balance.available < review.offer.points ||
+                    !clean
+                  }
+                  onClick={() => reserve.mutate()}
+                >
+                  {reserve.isPending ? 'Reserving…' : 'Confirm reward request'}
+                  <ArrowRight size={14} />
+                </Button>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}

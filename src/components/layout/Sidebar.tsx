@@ -106,10 +106,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       show: true,
     },
     {
-      name: 'Growth Wallet · Preview',
+      name: 'Growth Wallet',
       href: '/growth-wallet',
       icon: Wallet,
-      show: growthWalletPreviewEnabled && canManageEvents(user),
+      show: growthWalletPreviewEnabled && user?.userType === 'vendor' && canManageEvents(user),
     },
     {
       name: 'Events',

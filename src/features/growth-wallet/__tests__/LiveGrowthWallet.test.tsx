@@ -1,0 +1,217 @@
+// @vitest-environment jsdom
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { apiClient } from '@/lib/api';
+import { LiveGrowthWallet } from '../LiveGrowthWallet';
+import type { GrowthWalletData } from '@/types/growthWallet';
+vi.mock('@/lib/api', () => ({
+  apiClient: {
+    growthWallet: {
+      dashboard: vi.fn(),
+      activity: vi.fn(),
+      reserve: vi.fn(),
+      cancel: vi.fn(),
+      sync: vi.fn(),
+      export: vi.fn(),
+    },
+  },
+}));
+vi.mock('recharts', () => {
+  const box = ({ children }: { children?: React.ReactNode }) => (
+    <div>{children}</div>
+  );
+  return Object.fromEntries(
+    [
+      'ResponsiveContainer',
+      'AreaChart',
+      'Area',
+      'BarChart',
+      'Bar',
+      'CartesianGrid',
+      'XAxis',
+      'YAxis',
+      'Tooltip',
+      'PieChart',
+      'Pie',
+      'Cell',
+    ].map((name) => [name, box]),
+  );
+});
+const snapshot: GrowthWalletData = {
+  policy: {
+    key: 'dev-paid-tickets-v1',
+    startsAt: '2026-12-16T00:00:00Z',
+    pointsPerTicket: 10,
+    holdSeconds: 60,
+    environment: 'dev',
+    currencyCreditsEnabled: false,
+    acquisitionEnabled: false,
+    tierMultipliersEnabled: false,
+  },
+  balance: { pending: 200, available: 1000, reserved: 0, redeemed: 0, debt: 0 },
+  stats: {
+    grossPoints: 1300,
+    netPoints: 1200,
+    reversedPoints: 100,
+    qualifyingTickets: 120,
+    qualifyingSales: 4,
+    registeredCustomers: 2,
+    guestSales: 1,
+    lastProcessedAt: '2026-12-16T10:00:00Z',
+  },
+  months: [{ month: '2026-12', points: 1200, tickets: 120 }],
+  spendByCurrency: [{ currency: 'SZL', cents: 500000 }],
+  nextClearAt: null,
+  catalogue: [
+    {
+      id: 'homepage',
+      name: 'Homepage feature request',
+      category: 'Promotion',
+      points: 1000,
+      description: 'Manual staff fulfilment.',
+    },
+  ],
+  events: [{ id: 'event-1', name: 'Dev Test Concert' }],
+  redemptions: [],
+  redemptionCount: 0,
+  processing: { failedSales: 0, hasMoreToSync: false, issues: [] },
+};
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(
+    structuredClone(snapshot),
+  );
+  vi.mocked(apiClient.growthWallet.activity).mockResolvedValue({
+    entries: [],
+    total: 0,
+    page: 1,
+    limit: 10,
+  });
+});
+afterEach(cleanup);
+function open(tab = 'overview') {
+  const cache = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={cache}>
+      <MemoryRouter initialEntries={[`/growth-wallet?tab=${tab}`]}>
+        <LiveGrowthWallet ownerId="owner-1" ownerName="Dev Test Organiser" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+it('loads persisted dev points without importing the sample balance', async () => {
+  open();
+  expect(await screen.findByText('1,000 pts')).toBeTruthy();
+  expect(screen.queryByText('E8,060')).toBeNull();
+  expect(screen.queryByText('Vibes On Main')).toBeNull();
+});
+it('surfaces API failure instead of rendering sample data', async () => {
+  vi.mocked(apiClient.growthWallet.dashboard).mockRejectedValue(
+    new Error('Database unavailable'),
+  );
+  open();
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(screen.getByText('Database unavailable')).toBeTruthy();
+  expect(screen.queryByText('1,000 pts')).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'Retry Growth Wallet' }),
+  ).toBeTruthy();
+});
+it('requires review and an owned event; reuses the request key after a failed submission', async () => {
+  open('redeem');
+  fireEvent.click(await screen.findByRole('button', { name: /Review reward/ }));
+  expect(apiClient.growthWallet.reserve).not.toHaveBeenCalled();
+  const dialog = screen.getByRole('dialog');
+  const confirm = within(dialog).getByRole('button', {
+    name: /Confirm reward request/,
+  });
+  expect(confirm.hasAttribute('disabled')).toBe(true);
+  fireEvent.change(
+    within(dialog).getByRole('combobox', { name: 'Reward event' }),
+    { target: { value: 'event-1' } },
+  );
+  vi.mocked(apiClient.growthWallet.reserve).mockRejectedValueOnce(
+    new Error('Network failure'),
+  );
+  fireEvent.click(confirm);
+  expect(await within(dialog).findByRole('alert')).toBeTruthy();
+  const first = vi.mocked(apiClient.growthWallet.reserve).mock.calls[0]![0];
+  expect(first).toMatchObject({
+    eventId: 'event-1',
+    offerId: 'homepage',
+    points: 1000,
+  });
+  vi.mocked(apiClient.growthWallet.reserve).mockResolvedValueOnce({});
+  fireEvent.click(confirm);
+  await waitFor(() =>
+    expect(apiClient.growthWallet.reserve).toHaveBeenCalledTimes(2),
+  );
+  expect(
+    vi.mocked(apiClient.growthWallet.reserve).mock.calls[1]![0].requestKey,
+  ).toBe(first.requestKey);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+it('blocks spending when source processing has failed and shows the repair state', async () => {
+  const data = structuredClone(snapshot);
+  data.processing = {
+    failedSales: 1,
+    hasMoreToSync: true,
+    issues: [
+      {
+        saleId: 'sale-1',
+        message: 'Ticket fulfilment incomplete',
+        attempts: 2,
+      },
+    ],
+  };
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  open('redeem');
+  const review = await screen.findByRole('button', { name: /Review reward/ });
+  expect(review.hasAttribute('disabled')).toBe(true);
+  expect(screen.getByText(/Ticket fulfilment incomplete/)).toBeTruthy();
+});
+it('shows a refund shortfall and keeps existing payout funds separate', async () => {
+  const data = structuredClone(snapshot);
+  data.balance = { ...data.balance, available: 0, debt: 50 };
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  open('redeem');
+  expect(await screen.findByText('50 pts refund shortfall')).toBeTruthy();
+  expect(
+    screen
+      .getByRole('button', { name: /Review reward/ })
+      .hasAttribute('disabled'),
+  ).toBe(true);
+  expect(screen.getByText(/Ticket-sale payouts are unaffected/)).toBeTruthy();
+});
+it('sends ledger filters and exports the same filtered result set', async () => {
+  open('activity');
+  const search = await screen.findByRole('textbox', {
+    name: 'Search rewards ledger',
+  });
+  fireEvent.change(search, { target: { value: 'Test concert' } });
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Reversed' }),
+  );
+  await waitFor(() =>
+    expect(apiClient.growthWallet.activity).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: 'Test concert', kind: 'reversal' }),
+    ),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  await waitFor(() =>
+    expect(apiClient.growthWallet.export).toHaveBeenCalledWith(
+      expect.objectContaining({ search: 'Test concert', kind: 'reversal' }),
+    ),
+  );
+});

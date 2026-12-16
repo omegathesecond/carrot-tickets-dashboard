@@ -1817,3 +1817,63 @@
     transition: none !important;
   }
 }
+.gw-live-notice {
+  padding: 12px 16px;
+  margin-bottom: 16px !important;
+  background: #edf8f1;
+  border: 1px solid #cfe8d7;
+  border-radius: 9px;
+  color: #377950;
+  font-size: 12px;
+}
+.gw-error {
+  padding: 16px;
+  background: #fff1eb;
+  border: 1px solid #f1cbbc;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  color: #9e4934;
+}
+.gw-error p {
+  margin: 8px 0;
+  font-size: 12px;
+}
+.gw-event-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+.gw-event-picker select {
+  padding: 10px;
+  border: 1px solid #dddde7;
+  border-radius: 7px;
+  width: 100%;
+  background: #fff;
+}
+.gw-ledger-tools > label:not(.gw-search) {
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.gw-ledger-tools input[type='date'] {
+  border: 1px solid #e8e8ef;
+  border-radius: 7px;
+  padding: 6px;
+  max-width: 135px;
+}
+.gw-requests button {
+  font-size: 9px;
+  height: 28px;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+.gw-requests li {
+  flex-wrap: wrap;
+}
+.gw-cell-activity p {
+  font-size: 9px;
+  color: #8c8f9d;
+  margin-top: 4px;
+}

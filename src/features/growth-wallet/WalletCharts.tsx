@@ -13,28 +13,33 @@ import {
   Cell,
 } from 'recharts';
 import { money } from './format';
-import { contributions, spending, trend } from './demo';
+type Slice = { name: string; value: number; color: string; detail?: string };
+type Trend = { month: string; rewards?: number; spend?: number };
 export function TrendChart({
   audience = false,
   months,
+  data,
+  formatValue = money,
+  label,
 }: {
   audience?: boolean;
   months: number;
+  data: Trend[];
+  formatValue?: (value: number) => string;
+  label?: string;
 }) {
   return (
     <div
       className="gw-trend"
       role="img"
       aria-label={
-        audience
-          ? 'Sample monthly audience spending trend'
-          : 'Sample monthly rewards trend'
+        label || (audience ? 'Audience spending trend' : 'Rewards trend')
       }
     >
       <ResponsiveContainer width="100%" height="100%">
         {audience ? (
           <AreaChart
-            data={trend.slice(-months)}
+            data={data.slice(-months)}
             margin={{ left: 0, right: 10, top: 14 }}
           >
             <defs>
@@ -51,7 +56,7 @@ export function TrendChart({
               axisLine={false}
               tickLine={false}
             />
-            <Tooltip formatter={(v) => money(Number(v))} />
+            <Tooltip formatter={(v) => formatValue(Number(v))} />
             <Area
               type="monotone"
               dataKey="spend"
@@ -63,7 +68,7 @@ export function TrendChart({
           </AreaChart>
         ) : (
           <BarChart
-            data={trend.slice(-months)}
+            data={data.slice(-months)}
             margin={{ left: 0, right: 10, top: 14 }}
           >
             <CartesianGrid vertical={false} stroke="#eeeef4" />
@@ -74,9 +79,9 @@ export function TrendChart({
               axisLine={false}
               tickLine={false}
             />
-            <Tooltip formatter={(v) => money(Number(v))} />
+            <Tooltip formatter={(v) => formatValue(Number(v))} />
             <Bar dataKey="rewards" name="Rewards" radius={[7, 7, 0, 0]}>
-              {trend.slice(-months).map((v, i) => (
+              {data.slice(-months).map((v, i) => (
                 <Cell
                   key={v.month}
                   fill={i === months - 1 ? '#ff7518' : '#ffd9b9'}
@@ -89,8 +94,19 @@ export function TrendChart({
     </div>
   );
 }
-export function Breakdown({ audience = false }: { audience?: boolean }) {
-  const data = audience ? spending : contributions;
+export function Breakdown({
+  audience = false,
+  data,
+  formatValue = money,
+  centerValue,
+  caption,
+}: {
+  audience?: boolean;
+  data: Slice[];
+  formatValue?: (value: number) => string;
+  centerValue?: string;
+  caption?: string;
+}) {
   const total = data.reduce((s, d) => s + d.value, 0);
   return (
     <div className="gw-breakdown">
@@ -117,12 +133,14 @@ export function Breakdown({ audience = false }: { audience?: boolean }) {
                 <Cell key={d.name} fill={d.color} />
               ))}
             </Pie>
-            <Tooltip formatter={(v) => money(Number(v))} />
+            <Tooltip formatter={(v) => formatValue(Number(v))} />
           </PieChart>
         </ResponsiveContainer>
         <div className="gw-donut-label">
-          <strong>{audience ? 'E3.84m' : money(total)}</strong>
-          <span>{audience ? 'Lifetime spend' : 'Jul–Dec rewards'}</span>
+          <strong>{centerValue || formatValue(total)}</strong>
+          <span>
+            {caption || (audience ? 'Lifetime spend' : 'Jul–Dec rewards')}
+          </span>
         </div>
       </div>
       <div className="gw-legend">
@@ -135,7 +153,7 @@ export function Breakdown({ audience = false }: { audience?: boolean }) {
                 <small>{d.detail}</small>
               )}
             </div>
-            <strong>{money(d.value)}</strong>
+            <strong>{formatValue(d.value)}</strong>
             <span>{Math.round((d.value / total) * 100)}%</span>
           </div>
         ))}

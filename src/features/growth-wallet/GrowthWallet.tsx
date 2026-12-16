@@ -1,3 +1,4 @@
+import { tabs, type WalletTab } from './navigation';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -36,13 +37,13 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
-  tabs,
   entries,
   contributions,
+  spending,
+  trend,
   credits,
   offers,
   rules,
-  type WalletTab,
   type Offer,
 } from './demo';
 import './growth-wallet.css';
@@ -213,7 +214,7 @@ export function GrowthWallet({ standalone = false }: { standalone?: boolean }) {
               eyebrow="Reward the value you create"
               action={<span className="gw-period">Jul–Dec 2026</span>}
             >
-              <Breakdown />
+              <Breakdown data={contributions} />
             </Panel>
             <Panel
               title="Attribution at a glance"
@@ -396,10 +397,10 @@ export function GrowthWallet({ standalone = false }: { standalone?: boolean }) {
               title="Audience spending breakdown"
               eyebrow="Lifetime sample"
             >
-              <Breakdown audience />
+              <Breakdown audience data={spending} centerValue="E3.84m" />
             </Panel>
             <Panel title="Audience spending trend" action={range}>
-              <TrendChart audience months={months} />
+              <TrendChart audience months={months} data={trend} />
               <p className="gw-note">
                 Chart shows a {months}-month sample, not lifetime spending.
               </p>
@@ -474,10 +475,10 @@ export function GrowthWallet({ standalone = false }: { standalone?: boolean }) {
           </div>
           <div className="gw-two-col">
             <Panel title="Earnings by contribution" eyebrow="Jul–Dec 2026">
-              <Breakdown />
+              <Breakdown data={contributions} />
             </Panel>
             <Panel title="Earnings trend" action={range}>
-              <TrendChart months={months} />
+              <TrendChart months={months} data={trend} />
             </Panel>
           </div>
           <ActivityLedger title="Earnings history" />
