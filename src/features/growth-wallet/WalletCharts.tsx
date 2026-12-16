@@ -84,7 +84,7 @@ export function TrendChart({
               {data.slice(-months).map((v, i) => (
                 <Cell
                   key={v.month}
-                  fill={i === months - 1 ? '#ff7518' : '#ffd9b9'}
+                  fill={i === Math.min(months, data.length) - 1 ? '#ff7518' : '#ffd9b9'}
                 />
               ))}
             </Bar>
@@ -115,8 +115,8 @@ export function Breakdown({
         role="img"
         aria-label={
           audience
-            ? 'Sample audience spending by category'
-            : 'Sample reward contribution breakdown'
+            ? 'Audience spending by category'
+            : 'Reward contribution breakdown'
         }
       >
         <ResponsiveContainer width="100%" height="100%">
