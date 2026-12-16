@@ -274,7 +274,7 @@ export function LiveGrowthWallet({
   const trend = data.months.map((m) => ({ month: m.month, rewards: m.points }));
   const earned = (
     <Panel
-      title="Ticket rewards earned"
+      title="Point rewards earned"
       eyebrow="Net points by original sale month · UTC"
       action={
         <select
@@ -292,7 +292,7 @@ export function LiveGrowthWallet({
           months={months}
           data={trend}
           formatValue={points}
-          label="Monthly ticket reward points"
+          label="Monthly reward points"
         />
       ) : (
         <div className="gw-empty">
@@ -498,7 +498,7 @@ export function LiveGrowthWallet({
                 <ul className="gw-checks">
                   <li>
                     <Check />
-                    {rate} points for each paid, issued ticket.
+                    {rate} base points × the snapshotted level multiplier; rounded down per sale.
                   </li>
                   <li>
                     <Check />
@@ -781,7 +781,7 @@ export function LiveGrowthWallet({
             <ul className="gw-checks">
               <li>
                 <Check />
-                {rate} points per eligible paid ticket, from sales created after{" "}
+                {rate} base points × the snapshotted multiplier, rounded down per sale, from sales created after{" "}
                 {new Date(data.policy.startsAt).toLocaleString()}.
               </li>
               <li>
