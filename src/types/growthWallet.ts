@@ -1,18 +1,41 @@
+export type GrowthAsset =
+  | "points"
+  | `${"marketing" | "cashless" | "supplier" | "ticket-fee"}:${"SZL" | "ZAR"}`;
+export interface GrowthAssetBalance {
+  asset: GrowthAsset;
+  pending: number;
+  available: number;
+  reserved: number;
+  redeemed: number;
+  debt: number;
+}
+export interface GrowthTier {
+  name: string;
+  tickets: number;
+  multiplierBps: number;
+  marketingCreditCents: number;
+  cashlessDiscountBps: number;
+}
 export type GrowthKind =
-  'award' | 'clear' | 'reversal' | 'reserve' | 'release' | 'fulfil';
+  "award" | "clear" | "reversal" | "reserve" | "release" | "fulfil";
 export interface GrowthOffer {
   id: string;
   name: string;
   category: string;
-  points: number;
+  asset: GrowthAsset;
+  amount: number;
+  delivery: "review" | "credit";
+  creditAsset?: GrowthAsset;
+  creditCents?: number;
   description: string;
 }
 export interface GrowthRequest {
   id: string;
   offerName: string;
   eventName: string;
-  points: number;
-  status: 'reserved' | 'cancelled' | 'fulfilled';
+  asset: GrowthAsset;
+  amount: number;
+  status: "reserved" | "cancelled" | "fulfilled";
   createdAt: string;
   completedAt?: string;
   completionReference?: string;
@@ -24,6 +47,20 @@ export interface GrowthWalletData {
     pointsPerTicket: number;
     holdSeconds: number;
     environment: string;
+    paused: boolean;
+    ticketStartsAt: string;
+    terms: {
+      originDays: number;
+      referralDays: number;
+      beforeEventDays: number;
+      afterEventDays: number;
+      poolBps: number;
+      poolCapCents: number;
+      acquisitionPoints: number;
+      activationPoints: number;
+      dormancyDays: number;
+      repeatEventPoints: number;
+    };
     currencyCreditsEnabled: boolean;
     acquisitionEnabled: boolean;
     tierMultipliersEnabled: boolean;
@@ -46,10 +83,50 @@ export interface GrowthWalletData {
     lastProcessedAt: string | null;
   };
   months: Array<{ month: string; points: number; tickets: number }>;
-  spendByCurrency: Array<{ currency: 'SZL' | 'ZAR'; cents: number }>;
+  spendByCurrency: Array<{ currency: "SZL" | "ZAR"; cents: number }>;
   nextClearAt: string | null;
   catalogue: GrowthOffer[];
-  events: Array<{ id: string; name: string }>;
+  events: Array<{ id: string; name: string; currency: "SZL" | "ZAR" }>;
+  credits: GrowthAssetBalance[];
+  hasDebt: boolean;
+  contributionSources: Array<{
+    category: string;
+    asset: GrowthAsset;
+    gross: number;
+    net: number;
+  }>;
+  links: Array<{
+    id: string;
+    code: string;
+    eventId: string;
+    name: string;
+    active: boolean;
+    url: string;
+  }>;
+  introducedUsers: number;
+  audience: {
+    usersInfluenced: number;
+    roleTransactions: Array<{ role: string; count: number }>;
+    cohortMinimum: number;
+    spendDetailVisible: boolean;
+  };
+  level: {
+    tickets: number;
+    current: string;
+    multiplierBps: number;
+    earnedMultiplierBps: number;
+    next: string | null;
+    nextTickets: number | null;
+    progress: number;
+    benefits: GrowthTier;
+    tiers: GrowthTier[];
+  };
+  partnerships: Array<{
+    _id: string;
+    kind: "preferred" | "exclusive";
+    status: "submitted" | "approved" | "declined";
+    note: string;
+  }>;
   redemptions: GrowthRequest[];
   redemptionCount: number;
   processing: {
@@ -62,6 +139,7 @@ export interface GrowthActivityParams {
   page?: number;
   limit?: number;
   kind?: GrowthKind;
+  asset?: GrowthAsset;
   search?: string;
   from?: string;
   to?: string;
@@ -69,7 +147,10 @@ export interface GrowthActivityParams {
 export interface GrowthActivityEntry {
   id: string;
   kind: GrowthKind;
-  points: number;
+  amount: number;
+  asset: GrowthAsset;
+  roles?: string[];
+  sourceKey?: string;
   postings: Array<{ account: string; delta: number }>;
   saleRef?: string;
   eventName: string;

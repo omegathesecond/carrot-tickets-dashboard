@@ -13,3 +13,11 @@ Use Sync ticket rewards for an immediate reconciliation. The dev scheduler also 
 A reward request requires review, a published/ongoing event owned by the organiser and enough cleared points. Confirmation reserves points in the backend. Reloading retains the request. Cancellation releases the points. A platform administrator must confirm fulfilment with a completion reference; no service or campaign is automatically dispatched by the pilot.
 
 Detailed backend operations and test-data safeguards: `carrot-tickets-api/docs/growth-wallet-dev.md` on the dev branch. Synthetic fixture credentials are stored only in a private local receipt, never in the repository or frontend bundle.
+
+## v2 dev programme
+
+The existing sidebar and seven tabs are retained. Invitations and attribution are on My Audience; separate currency credits are on Overview/Rewards; source allocations are on Earnings; points exchanges and restricted credit requests are on Redeem; earned multipliers, milestone credits and partnership applications are on Levels. Activity supports asset filters and matching CSV. The normal error channel reports failed source, credit and referral requests.
+
+Platform administrators additionally have a dev staff review panel for evidenced synthetic settlements, refunds, programme pause, service fulfilment and partnership decisions. These are dev records; the UI does not claim that an external provider, campaign or cash transfer completed.
+
+Current proposed rules and explicit datastore migration: API `docs/growth-wallet-v2-dev.md`. These supersede the earlier ticket-only scope above. Production remains disabled.

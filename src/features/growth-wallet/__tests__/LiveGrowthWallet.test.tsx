@@ -6,14 +6,14 @@ import {
   screen,
   waitFor,
   within,
-} from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { apiClient } from '@/lib/api';
-import { LiveGrowthWallet } from '../LiveGrowthWallet';
-import type { GrowthWalletData } from '@/types/growthWallet';
-vi.mock('@/lib/api', () => ({
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { apiClient } from "@/lib/api";
+import { LiveGrowthWallet } from "../LiveGrowthWallet";
+import type { GrowthWalletData } from "@/types/growthWallet";
+vi.mock("@/lib/api", () => ({
   apiClient: {
     growthWallet: {
       dashboard: vi.fn(),
@@ -25,37 +25,51 @@ vi.mock('@/lib/api', () => ({
     },
   },
 }));
-vi.mock('recharts', () => {
+vi.mock("recharts", () => {
   const box = ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>
   );
   return Object.fromEntries(
     [
-      'ResponsiveContainer',
-      'AreaChart',
-      'Area',
-      'BarChart',
-      'Bar',
-      'CartesianGrid',
-      'XAxis',
-      'YAxis',
-      'Tooltip',
-      'PieChart',
-      'Pie',
-      'Cell',
+      "ResponsiveContainer",
+      "AreaChart",
+      "Area",
+      "BarChart",
+      "Bar",
+      "CartesianGrid",
+      "XAxis",
+      "YAxis",
+      "Tooltip",
+      "PieChart",
+      "Pie",
+      "Cell",
     ].map((name) => [name, box]),
   );
 });
 const snapshot: GrowthWalletData = {
   policy: {
-    key: 'dev-paid-tickets-v1',
-    startsAt: '2026-12-16T00:00:00Z',
+    key: "dev-paid-tickets-v1",
+    startsAt: "2026-12-16T00:00:00Z",
     pointsPerTicket: 10,
     holdSeconds: 60,
-    environment: 'dev',
+    environment: "dev",
     currencyCreditsEnabled: false,
     acquisitionEnabled: false,
-    tierMultipliersEnabled: false,
+    tierMultipliersEnabled: true,
+    paused: false,
+    ticketStartsAt: "2026-12-16T00:00:00Z",
+    terms: {
+      originDays: 180,
+      referralDays: 28,
+      beforeEventDays: 7,
+      afterEventDays: 3,
+      poolBps: 2000,
+      poolCapCents: 10000,
+      acquisitionPoints: 50,
+      activationPoints: 25,
+      dormancyDays: 180,
+      repeatEventPoints: 250,
+    },
   },
   balance: { pending: 200, available: 1000, reserved: 0, redeemed: 0, debt: 0 },
   stats: {
@@ -66,21 +80,78 @@ const snapshot: GrowthWalletData = {
     qualifyingSales: 4,
     registeredCustomers: 2,
     guestSales: 1,
-    lastProcessedAt: '2026-12-16T10:00:00Z',
+    lastProcessedAt: "2026-12-16T10:00:00Z",
   },
-  months: [{ month: '2026-12', points: 1200, tickets: 120 }],
-  spendByCurrency: [{ currency: 'SZL', cents: 500000 }],
+  months: [{ month: "2026-12", points: 1200, tickets: 120 }],
+  spendByCurrency: [{ currency: "SZL", cents: 500000 }],
   nextClearAt: null,
   catalogue: [
     {
-      id: 'homepage',
-      name: 'Homepage feature request',
-      category: 'Promotion',
-      points: 1000,
-      description: 'Manual staff fulfilment.',
+      id: "homepage",
+      name: "Homepage feature request",
+      category: "Promotion",
+      amount: 1000,
+      asset: "points",
+      delivery: "review",
+      description: "Manual staff fulfilment.",
     },
   ],
-  events: [{ id: 'event-1', name: 'Dev Test Concert' }],
+  events: [{ id: "event-1", name: "Dev Test Concert", currency: "SZL" }],
+  credits: (
+    [
+      "marketing:SZL",
+      "marketing:ZAR",
+      "cashless:SZL",
+      "cashless:ZAR",
+      "supplier:SZL",
+      "supplier:ZAR",
+      "ticket-fee:SZL",
+      "ticket-fee:ZAR",
+    ] as const
+  ).map((asset) => ({
+    asset,
+    available: 0,
+    pending: 0,
+    reserved: 0,
+    redeemed: 0,
+    debt: 0,
+  })),
+  hasDebt: false,
+  contributionSources: [],
+  links: [],
+  introducedUsers: 0,
+  audience: {
+    usersInfluenced: 0,
+    roleTransactions: [],
+    cohortMinimum: 5,
+    spendDetailVisible: false,
+  },
+  partnerships: [],
+  level: {
+    tickets: 120,
+    current: "Starter",
+    multiplierBps: 10000,
+    earnedMultiplierBps: 10000,
+    next: "Silver",
+    nextTickets: 1000,
+    progress: 12,
+    benefits: {
+      name: "Starter",
+      tickets: 0,
+      multiplierBps: 10000,
+      marketingCreditCents: 0,
+      cashlessDiscountBps: 0,
+    },
+    tiers: [
+      {
+        name: "Starter",
+        tickets: 0,
+        multiplierBps: 10000,
+        marketingCreditCents: 0,
+        cashlessDiscountBps: 0,
+      },
+    ],
+  },
   redemptions: [],
   redemptionCount: 0,
   processing: { failedSales: 0, hasMoreToSync: false, issues: [] },
@@ -98,9 +169,12 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-function open(tab = 'overview') {
+function open(tab = "overview") {
   const cache = new QueryClient({
-    defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: false } },
+    defaultOptions: {
+      queries: { retry: false, retryDelay: 0 },
+      mutations: { retry: false },
+    },
   });
   return render(
     <QueryClientProvider client={cache}>
@@ -110,47 +184,48 @@ function open(tab = 'overview') {
     </QueryClientProvider>,
   );
 }
-it('loads persisted dev points without importing the sample balance', async () => {
+it("loads persisted dev points without importing the sample balance", async () => {
   open();
-  expect(await screen.findByText('1,000 pts')).toBeTruthy();
-  expect(screen.queryByText('E8,060')).toBeNull();
-  expect(screen.queryByText('Vibes On Main')).toBeNull();
+  expect(await screen.findByText("1,000 pts")).toBeTruthy();
+  expect(screen.queryByText("E8,060")).toBeNull();
+  expect(screen.queryByText("Vibes On Main")).toBeNull();
 });
-it('surfaces API failure instead of rendering sample data', async () => {
+it("surfaces API failure instead of rendering sample data", async () => {
   vi.mocked(apiClient.growthWallet.dashboard).mockRejectedValue(
-    new Error('Database unavailable'),
+    new Error("Database unavailable"),
   );
   open();
-  expect(await screen.findByRole('alert')).toBeTruthy();
-  expect(screen.getByText('Database unavailable')).toBeTruthy();
-  expect(screen.queryByText('1,000 pts')).toBeNull();
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByText("Database unavailable")).toBeTruthy();
+  expect(screen.queryByText("1,000 pts")).toBeNull();
   expect(
-    screen.getByRole('button', { name: 'Retry Growth Wallet' }),
+    screen.getByRole("button", { name: "Retry Growth Wallet" }),
   ).toBeTruthy();
 });
-it('requires review and an owned event; reuses the request key after a failed submission', async () => {
-  open('redeem');
-  fireEvent.click(await screen.findByRole('button', { name: /Review reward/ }));
+it("requires review and an owned event; reuses the request key after a failed submission", async () => {
+  open("redeem");
+  fireEvent.click(await screen.findByRole("button", { name: /Review reward/ }));
   expect(apiClient.growthWallet.reserve).not.toHaveBeenCalled();
-  const dialog = screen.getByRole('dialog');
-  const confirm = within(dialog).getByRole('button', {
+  const dialog = screen.getByRole("dialog");
+  const confirm = within(dialog).getByRole("button", {
     name: /Confirm reward request/,
   });
-  expect(confirm.hasAttribute('disabled')).toBe(true);
+  expect(confirm.hasAttribute("disabled")).toBe(true);
   fireEvent.change(
-    within(dialog).getByRole('combobox', { name: 'Reward event' }),
-    { target: { value: 'event-1' } },
+    within(dialog).getByRole("combobox", { name: "Reward event" }),
+    { target: { value: "event-1" } },
   );
   vi.mocked(apiClient.growthWallet.reserve).mockRejectedValueOnce(
-    new Error('Network failure'),
+    new Error("Network failure"),
   );
   fireEvent.click(confirm);
-  expect(await within(dialog).findByRole('alert')).toBeTruthy();
+  expect(await within(dialog).findByRole("alert")).toBeTruthy();
   const first = vi.mocked(apiClient.growthWallet.reserve).mock.calls[0]![0];
   expect(first).toMatchObject({
-    eventId: 'event-1',
-    offerId: 'homepage',
-    points: 1000,
+    eventId: "event-1",
+    offerId: "homepage",
+    amount: 1000,
+    asset: "points",
   });
   vi.mocked(apiClient.growthWallet.reserve).mockResolvedValueOnce({});
   fireEvent.click(confirm);
@@ -160,58 +235,124 @@ it('requires review and an owned event; reuses the request key after a failed su
   expect(
     vi.mocked(apiClient.growthWallet.reserve).mock.calls[1]![0].requestKey,
   ).toBe(first.requestKey);
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
-it('blocks spending when source processing has failed and shows the repair state', async () => {
+it("blocks spending when source processing has failed and shows the repair state", async () => {
   const data = structuredClone(snapshot);
   data.processing = {
     failedSales: 1,
     hasMoreToSync: true,
     issues: [
       {
-        saleId: 'sale-1',
-        message: 'Ticket fulfilment incomplete',
+        saleId: "sale-1",
+        message: "Ticket fulfilment incomplete",
         attempts: 2,
       },
     ],
   };
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
-  open('redeem');
-  const review = await screen.findByRole('button', { name: /Review reward/ });
-  expect(review.hasAttribute('disabled')).toBe(true);
+  open("redeem");
+  const review = await screen.findByRole("button", { name: /Review reward/ });
+  expect(review.hasAttribute("disabled")).toBe(true);
   expect(screen.getByText(/Ticket fulfilment incomplete/)).toBeTruthy();
 });
-it('shows a refund shortfall and keeps existing payout funds separate', async () => {
+it("shows a refund shortfall and keeps existing payout funds separate", async () => {
   const data = structuredClone(snapshot);
   data.balance = { ...data.balance, available: 0, debt: 50 };
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
-  open('redeem');
-  expect(await screen.findByText('50 pts refund shortfall')).toBeTruthy();
+  open("redeem");
+  expect(await screen.findByText("50 pts refund shortfall")).toBeTruthy();
   expect(
     screen
-      .getByRole('button', { name: /Review reward/ })
-      .hasAttribute('disabled'),
+      .getByRole("button", { name: /Review reward/ })
+      .hasAttribute("disabled"),
   ).toBe(true);
   expect(screen.getByText(/Ticket-sale payouts are unaffected/)).toBeTruthy();
 });
-it('sends ledger filters and exports the same filtered result set', async () => {
-  open('activity');
-  const search = await screen.findByRole('textbox', {
-    name: 'Search rewards ledger',
+it("sends ledger filters and exports the same filtered result set", async () => {
+  open("activity");
+  const search = await screen.findByRole("textbox", {
+    name: "Search rewards ledger",
   });
-  fireEvent.change(search, { target: { value: 'Test concert' } });
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Reversed' }),
-  );
+  fireEvent.change(search, { target: { value: "Test concert" } });
+  fireEvent.click(screen.getByRole("button", { name: "Reversed" }));
   await waitFor(() =>
     expect(apiClient.growthWallet.activity).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: 'Test concert', kind: 'reversal' }),
+      expect.objectContaining({ search: "Test concert", kind: "reversal" }),
     ),
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
   await waitFor(() =>
     expect(apiClient.growthWallet.export).toHaveBeenCalledWith(
-      expect.objectContaining({ search: 'Test concert', kind: 'reversal' }),
+      expect.objectContaining({ search: "Test concert", kind: "reversal" }),
     ),
   );
+});
+it("reviews a currency credit in its own asset and restricts event currency", async () => {
+  const data = structuredClone(snapshot);
+  data.credits[0]!.available = 1500;
+  data.catalogue = [
+    {
+      id: "use-marketing-SZL",
+      name: "Apply marketing credit",
+      category: "Credits",
+      asset: "marketing:SZL",
+      amount: 1000,
+      description: "Restricted dev credit",
+      delivery: "review",
+    },
+  ];
+  data.events.push({
+    id: "zar-event",
+    name: "Other currency event",
+    currency: "ZAR",
+  });
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  open("redeem");
+  fireEvent.click(await screen.findByRole("button", { name: /Review reward/ }));
+  const dialog = screen.getByRole("dialog");
+  expect(
+    within(dialog).queryByRole("option", { name: "Other currency event" }),
+  ).toBeNull();
+  fireEvent.change(
+    within(dialog).getByRole("combobox", { name: "Reward event" }),
+    { target: { value: "event-1" } },
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: /Confirm reward request/ }),
+  );
+  await waitFor(() =>
+    expect(apiClient.growthWallet.reserve).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 1000,
+        asset: "marketing:SZL",
+        eventId: "event-1",
+      }),
+    ),
+  );
+});
+it("blocks every reward asset when a currency credit has a refund shortfall", async () => {
+  const data = structuredClone(snapshot);
+  data.hasDebt = true;
+  data.credits[0]!.debt = 100;
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  open("redeem");
+  expect(
+    (await screen.findByRole("button", { name: /Review reward/ })).hasAttribute(
+      "disabled",
+    ),
+  ).toBe(true);
+  expect(screen.getByText(/currency-credit refund shortfall/)).toBeTruthy();
+});
+it("shows paused policy state and prevents new requests", async () => {
+  const data = structuredClone(snapshot);
+  data.policy.paused = true;
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  open("redeem");
+  expect(
+    (await screen.findByRole("button", { name: /Review reward/ })).hasAttribute(
+      "disabled",
+    ),
+  ).toBe(true);
+  expect(screen.getByText(/paused for review/)).toBeTruthy();
 });

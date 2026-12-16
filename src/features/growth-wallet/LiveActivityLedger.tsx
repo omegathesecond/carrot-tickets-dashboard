@@ -1,35 +1,38 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Check,
   ChevronLeft,
   ChevronRight,
   Download,
   Search,
-} from 'lucide-react';
-import { apiClient } from '@/lib/api';
-import { Button } from '@/components/ui/button';
-import { Panel } from './WalletUI';
-import type { GrowthKind } from '@/types/growthWallet';
+} from "lucide-react";
+import { apiClient } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Panel } from "./WalletUI";
+import { rewardAmount } from "./rewardAmount";
+import type { GrowthKind, GrowthAsset } from "@/types/growthWallet";
 
 const growthKinds: Record<GrowthKind, string> = {
-  award: 'Awarded',
-  clear: 'Cleared',
-  reversal: 'Reversed',
-  reserve: 'Reserved',
-  release: 'Released',
-  fulfil: 'Redeemed',
+  award: "Awarded",
+  clear: "Cleared",
+  reversal: "Reversed",
+  reserve: "Reserved",
+  release: "Released",
+  fulfil: "Redeemed",
 };
 export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
   const [page, setPage] = useState(1);
-  const [kind, setKind] = useState<GrowthKind | ''>('');
-  const [search, setSearch] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [exportError, setExportError] = useState('');
+  const [asset, setAsset] = useState<GrowthAsset | "">("");
+  const [kind, setKind] = useState<GrowthKind | "">("");
+  const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
   const params = {
     page,
+    asset: asset || undefined,
     limit: 10,
     kind: kind || undefined,
     search,
@@ -38,18 +41,18 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
   };
   const invalidDates = Boolean(from && to && from > to);
   const query = useQuery({
-    queryKey: ['growth-wallet', ownerId, 'activity', params],
+    queryKey: ["growth-wallet", ownerId, "activity", params],
     queryFn: () => apiClient.growthWallet.activity(params),
     enabled: !invalidDates,
     refetchInterval: 30000,
   });
   async function download() {
-    setExportError('');
+    setExportError("");
     setExporting(true);
     try {
       await apiClient.growthWallet.export(params);
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : 'Ledger export failed');
+      setExportError(e instanceof Error ? e.message : "Ledger export failed");
     } finally {
       setExporting(false);
     }
@@ -65,17 +68,17 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
           onClick={download}
         >
           <Download size={14} />
-          {exporting ? 'Exporting…' : 'Export CSV'}
+          {exporting ? "Exporting…" : "Export CSV"}
         </Button>
       }
     >
       <div className="gw-chips" aria-label="Filter journal entries">
-        {[['', 'All'], ...Object.entries(growthKinds)].map(([value, label]) => (
+        {[["", "All"], ...Object.entries(growthKinds)].map(([value, label]) => (
           <button
             key={value}
             aria-pressed={kind === value}
             onClick={() => {
-              setKind(value as GrowthKind | '');
+              setKind(value as GrowthKind | "");
               setPage(1);
             }}
           >
@@ -83,6 +86,29 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
           </button>
         ))}
       </div>
+      <label>
+        Reward asset{" "}
+        <select
+          aria-label="Ledger reward asset"
+          value={asset}
+          onChange={(e) => {
+            setAsset(e.target.value as GrowthAsset | "");
+            setPage(1);
+          }}
+        >
+          <option value="">All assets</option>
+          <option value="points">Carrot Points</option>
+          {(
+            ["marketing", "cashless", "supplier", "ticket-fee"] as const
+          ).flatMap((b) =>
+            (["SZL", "ZAR"] as const).map((c) => (
+              <option key={`${b}:${c}`} value={`${b}:${c}`}>
+                {b} · {c}
+              </option>
+            )),
+          )}
+        </select>
+      </label>
       <div className="gw-ledger-tools">
         <label className="gw-search">
           <Search size={15} />
@@ -97,7 +123,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
           />
         </label>
         <label>
-          From{' '}
+          From{" "}
           <input
             aria-label="Ledger from date"
             type="date"
@@ -109,7 +135,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
           />
         </label>
         <label>
-          To{' '}
+          To{" "}
           <input
             aria-label="Ledger to date"
             type="date"
@@ -141,7 +167,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
                   <th>Date UTC</th>
                   <th>Activity</th>
                   <th>Movement</th>
-                  <th>Points</th>
+                  <th>Reward amount</th>
                   <th>Account changes</th>
                 </tr>
               </thead>
@@ -149,8 +175,8 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
                 {query.data.entries.map((e) => (
                   <tr key={e.id}>
                     <td>
-                      {new Date(e.createdAt).toLocaleString('en-GB', {
-                        timeZone: 'UTC',
+                      {new Date(e.createdAt).toLocaleString("en-GB", {
+                        timeZone: "UTC",
                       })}
                       <small>{e.id}</small>
                     </td>
@@ -160,32 +186,35 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
                         <div>
                           <b>{e.eventName}</b>
                           <p>{e.note}</p>
-                          <small>{e.saleRef}</small>
+                          <small>
+                            {e.saleRef} {e.roles?.join(", ")}
+                          </small>
                         </div>
                       </div>
                     </td>
                     <td>
                       <span
-                        className={`gw-status ${e.kind === 'reversal' ? 'gw-reversed' : e.kind === 'reserve' || e.kind === 'award' ? 'gw-pending' : 'gw-cleared'}`}
+                        className={`gw-status ${e.kind === "reversal" ? "gw-reversed" : e.kind === "reserve" || e.kind === "award" ? "gw-pending" : "gw-cleared"}`}
                       >
                         {growthKinds[e.kind]}
                       </span>
                     </td>
                     <td
                       className={
-                        e.kind === 'reversal' ? 'gw-negative' : 'gw-positive'
+                        e.kind === "reversal" ? "gw-negative" : "gw-positive"
                       }
                     >
-                      {e.kind === 'reversal' ? '−' : ''}
-                      {e.points.toLocaleString()} pts
+                      {e.kind === "reversal" ? "−" : ""}
+                      {rewardAmount(e.amount, e.asset)}
                     </td>
                     <td>
                       {e.postings
-                        .filter((p) => p.account !== 'programme')
+                        .filter((p) => p.account !== "programme")
                         .map((p) => (
                           <small key={p.account}>
-                            {p.account}: {p.delta > 0 ? '+' : ''}
-                            {p.delta}
+                            {p.account}: {p.delta > 0 ? "+" : ""}
+                            {p.delta < 0 ? "−" : ""}
+                            {rewardAmount(Math.abs(p.delta), e.asset)}
                           </small>
                         ))}
                     </td>
@@ -205,7 +234,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
           )}
           <div className="gw-pagination">
             <span>
-              {query.data.total} entries · page {page} of{' '}
+              {query.data.total} entries · page {page} of{" "}
               {Math.max(1, Math.ceil(query.data.total / 10))}
             </span>
             <div>

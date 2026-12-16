@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ArrowRight,
@@ -14,40 +14,45 @@ import {
   Ticket,
   Users,
   Wallet,
-} from 'lucide-react';
-import { apiClient } from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
-import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
-import { formatMoney } from '@/lib/currency';
-import { Button } from '@/components/ui/button';
+} from "lucide-react";
+import { apiClient } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
+import { useViewerDashboard } from "@/contexts/ViewerDashboardContext";
+import { formatMoney } from "@/lib/currency";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Panel, Stat } from './WalletUI';
-import { Breakdown, TrendChart } from './WalletCharts';
-import { LiveActivityLedger } from './LiveActivityLedger';
-import { tabs, type WalletTab } from './navigation';
-import type { GrowthOffer, GrowthWalletData } from '@/types/growthWallet';
-import './growth-wallet.css';
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Panel, Stat } from "./WalletUI";
+import { Breakdown, TrendChart } from "./WalletCharts";
+import { LiveActivityLedger } from "./LiveActivityLedger";
+import { tabs, type WalletTab } from "./navigation";
+import {
+  GrowthCredits,
+  GrowthAttribution,
+  GrowthPartnerships,
+} from "./GrowthBenefits";
+import { GrowthDevAdmin } from "./GrowthDevAdmin";
+import { rewardAmount } from "./rewardAmount";
+import type {
+  GrowthAsset,
+  GrowthOffer,
+  GrowthWalletData,
+} from "@/types/growthWallet";
+import "./growth-wallet.css";
 
-const points = (value: number) => `${value.toLocaleString('en-US')} pts`;
-const tiers = [
-  { name: 'Starter', threshold: 0 },
-  { name: 'Silver', threshold: 1000 },
-  { name: 'Gold', threshold: 5000 },
-  { name: 'Platinum', threshold: 10000 },
-];
+const points = (value: number) => `${value.toLocaleString("en-US")} pts`;
 function LiveLevel({ data }: { data: GrowthWalletData }) {
-  const tickets = data.stats.qualifyingTickets;
-  const current = [...tiers].reverse().find((t) => tickets >= t.threshold)!;
-  const next = tiers.find((t) => t.threshold > tickets);
-  const target = next?.threshold ?? 10000;
-  const progress = Math.min(100, (tickets / target) * 100);
+  const tickets = data.level.tickets;
+  const current = { name: data.level.current };
+  const next = data.level.next ? { name: data.level.next } : null;
+  const target = data.level.nextTickets ?? Math.max(10000, tickets);
+  const progress = data.level.progress;
   return (
     <>
       <div className="gw-level-hero">
@@ -60,14 +65,14 @@ function LiveLevel({ data }: { data: GrowthWalletData }) {
           </p>
           <h2>Carrot {current.name} Organiser</h2>
           <p>
-            Current pilot earning rate: {data.policy.pointsPerTicket} points per
-            paid ticket.
+            Current points multiplier: {data.level.multiplierBps / 10000}× the{" "}
+            {data.policy.pointsPerTicket}-point base rate.
           </p>
         </div>
       </div>
       <div className="gw-level-progress">
         <div className="gw-row">
-          <b>{next ? `Progress to ${next.name}` : 'Platinum target reached'}</b>
+          <b>{next ? `Progress to ${next.name}` : "Platinum target reached"}</b>
           <span>{progress.toFixed(1)}%</span>
         </div>
         <div
@@ -88,12 +93,12 @@ function LiveLevel({ data }: { data: GrowthWalletData }) {
           <span>
             {next
               ? `${(target - tickets).toLocaleString()} to go`
-              : 'Target reached'}
+              : "Target reached"}
           </span>
         </div>
         <p>
-          Dev thresholds only. Tier multipliers, discounts and faster payouts
-          are not active.
+          Dev test thresholds. Level multipliers apply to new ticket awards;
+          payout timing is unchanged.
         </p>
       </div>
     </>
@@ -102,7 +107,7 @@ function LiveLevel({ data }: { data: GrowthWalletData }) {
 export function LiveGrowthWalletRoute() {
   const { user } = useAuth();
   const viewer = useViewerDashboard();
-  if (viewer.active || user?.userType !== 'vendor')
+  if (viewer.active || user?.userType !== "vendor")
     return (
       <div role="alert" className="p-6">
         Growth Wallet is available to the organiser owner only.
@@ -111,44 +116,47 @@ export function LiveGrowthWalletRoute() {
   return (
     <LiveGrowthWallet
       ownerId={user._id}
-      ownerName={user.businessName || 'Your organiser account'}
+      ownerName={user.businessName || "Your organiser account"}
+      isAdmin={user.isSuperAdmin === true}
     />
   );
 }
 export function LiveGrowthWallet({
   ownerName,
   ownerId,
+  isAdmin = false,
 }: {
   ownerName: string;
   ownerId: string;
+  isAdmin?: boolean;
 }) {
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab: WalletTab =
-    tabs.find(([value]) => value === params.get('tab'))?.[0] ?? 'overview';
+    tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "overview";
   const navigate = (value: string) =>
     setParams((previous) => {
       const next = new URLSearchParams(previous);
-      next.set('tab', value);
+      next.set("tab", value);
       return next;
     });
   const [months, setMonths] = useState(6);
-  const [category, setCategory] = useState('All rewards');
+  const [category, setCategory] = useState("All rewards");
   const [review, setReview] = useState<{
     offer: GrowthOffer;
     requestKey: string;
   } | null>(null);
-  const [eventId, setEventId] = useState('');
-  const [notice, setNotice] = useState('');
+  const [eventId, setEventId] = useState("");
+  const [notice, setNotice] = useState("");
   const [rulesOpen, setRulesOpen] = useState(false);
   const dashboard = useQuery({
-    queryKey: ['growth-wallet', ownerId, 'dashboard'],
+    queryKey: ["growth-wallet", ownerId, "dashboard"],
     queryFn: () => apiClient.growthWallet.dashboard(),
     refetchInterval: 30000,
     retry: 1,
   });
   const invalidate = () =>
-    cache.invalidateQueries({ queryKey: ['growth-wallet'] });
+    cache.invalidateQueries({ queryKey: ["growth-wallet"] });
   const sync = useMutation({
     mutationFn: () => apiClient.growthWallet.sync(),
     onSuccess: async (result) => {
@@ -164,19 +172,22 @@ export function LiveGrowthWallet({
     mutationFn: async () => {
       if (!review || !eventId)
         throw new Error(
-          'Choose one of your eligible events before confirming.',
+          "Choose one of your eligible events before confirming.",
         );
       return apiClient.growthWallet.reserve({
         offerId: review.offer.id,
         eventId,
-        points: review.offer.points,
+        amount: review.offer.amount,
+        asset: review.offer.asset,
         requestKey: review.requestKey,
       });
     },
     onSuccess: async () => {
       setReview(null);
       setNotice(
-        'Points reserved. Your request is saved and awaiting staff fulfilment.',
+        review?.offer.delivery === "credit"
+          ? "Exchange completed. Restricted dev credit is now available."
+          : "Rewards reserved. Your request is saved and awaiting staff fulfilment.",
       );
       await invalidate();
     },
@@ -185,7 +196,7 @@ export function LiveGrowthWallet({
     mutationFn: (id: string) => apiClient.growthWallet.cancel(id),
     onSuccess: async () => {
       setNotice(
-        'Request cancelled. Reserved points were returned to your rewards account.',
+        "Request cancelled. Reserved points were returned to your rewards account.",
       );
       await invalidate();
     },
@@ -214,6 +225,16 @@ export function LiveGrowthWallet({
   const clean =
     data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
   const rate = data.policy.pointsPerTicket;
+  const tiers = data.level.tiers.map((t) => ({ ...t, threshold: t.tickets }));
+  const available = (asset: GrowthAsset) =>
+    asset === "points"
+      ? data.balance.available
+      : data.credits.find((c) => c.asset === asset)!.available;
+  const eligibleEvents = (offer: GrowthOffer) =>
+    data.events.filter((e) => {
+      const asset = offer.creditAsset ?? offer.asset;
+      return asset === "points" || asset.split(":")[1] === e.currency;
+    });
   const movementError = sync.error || cancel.error;
   const headline = (
     <div className="gw-stats">
@@ -284,25 +305,38 @@ export function LiveGrowthWallet({
   const contribution = (
     <Panel
       title="Your rewards by contribution"
-      eyebrow="Ticketing is the active pilot source"
+      eyebrow="Net point rewards by contribution"
     >
       {data.stats.netPoints > 0 ? (
         <Breakdown
           data={[
             {
-              name: 'Paid event tickets',
-              detail: `${rate} points per eligible ticket`,
-              value: data.stats.netPoints,
-              color: '#ff7518',
+              name: "Paid event tickets",
+              detail: "Snapshotted tier rate",
+              value:
+                data.stats.netPoints -
+                data.contributionSources
+                  .filter((c) => c.asset === "points")
+                  .reduce((sum, c) => sum + c.net, 0),
+              color: "#ff7518",
             },
-          ]}
+            ...data.contributionSources
+              .filter((c) => c.asset === "points")
+              .map((c, i) => ({
+                name: c.category,
+                detail: "Verified dev contribution",
+                value: c.net,
+                color: ["#9c3ceb", "#ef4c91", "#f0c541"][i % 3],
+              })),
+          ].filter((c) => c.value > 0)}
           formatValue={points}
-          caption="Net ticket rewards"
+          caption="Net point rewards"
         />
       ) : (
         <p className="gw-subtitle">
           Confirmed paid ticket sales created after the pilot starts earn
-          points. Acquisition and other service rewards are not enabled yet.
+          points. Accepted invitations and verified service settlements
+          contribute additional rewards.
         </p>
       )}
     </Panel>
@@ -322,17 +356,17 @@ export function LiveGrowthWallet({
                 {r.eventName} · {new Date(r.createdAt).toLocaleString()}
               </small>
               <small>
-                {r.status === 'reserved'
-                  ? 'Awaiting staff fulfilment'
-                  : r.status === 'fulfilled'
-                    ? 'Staff confirmed fulfilment'
-                    : 'Cancelled'}{' '}
+                {r.status === "reserved"
+                  ? "Awaiting staff fulfilment"
+                  : r.status === "fulfilled"
+                    ? "Fulfilment recorded"
+                    : "Cancelled"}{" "}
                 · {r.id}
               </small>
               {r.completionReference && <small>{r.completionReference}</small>}
             </div>
-            <span>{points(r.points)}</span>
-            {r.status === 'reserved' && (
+            <span>{rewardAmount(r.amount, r.asset)}</span>
+            {r.status === "reserved" && (
               <Button
                 variant="outline"
                 disabled={cancel.isPending}
@@ -359,7 +393,7 @@ export function LiveGrowthWallet({
           <span>
             <Info size={16} />
             <b>DEV PILOT</b> Connected to dev ticket sales and the persistent
-            rewards ledger. Test rules; no production funds.
+            rewards ledger. Proposed rates; no production funds.
           </span>
           <button onClick={() => setRulesOpen(true)}>Reward rules</button>
         </div>
@@ -377,7 +411,7 @@ export function LiveGrowthWallet({
             disabled={sync.isPending}
           >
             <RefreshCw size={15} />
-            {sync.isPending ? 'Syncing…' : 'Sync ticket rewards'}
+            {sync.isPending ? "Syncing…" : "Sync ticket rewards"}
           </Button>
         </header>
         {notice && (
@@ -390,6 +424,11 @@ export function LiveGrowthWallet({
             {movementError.message}
           </p>
         )}
+        {data.policy.paused && (
+          <p role="alert" className="gw-error">
+            Dev reward earning and redemption are paused for review.
+          </p>
+        )}
         {data.balance.debt > 0 && (
           <div role="alert" className="gw-error">
             <h3>{points(data.balance.debt)} refund shortfall</h3>
@@ -400,13 +439,19 @@ export function LiveGrowthWallet({
             </p>
           </div>
         )}
+        {data.hasDebt && data.balance.debt === 0 && (
+          <p role="alert" className="gw-error">
+            A currency-credit refund shortfall blocks reward spending. Check
+            Rewards for the affected asset.
+          </p>
+        )}
         {!clean && (
           <Panel title="Some ticket rewards are still processing">
             <p>
               {data.processing.failedSales} sale(s) need repair.
               {data.processing.hasMoreToSync
-                ? ' More source changes are waiting for reconciliation.'
-                : ''}
+                ? " More source changes are waiting for reconciliation."
+                : ""}
             </p>
             {data.processing.issues.map((i) => (
               <p key={i.saleId} className="gw-note">
@@ -442,7 +487,7 @@ export function LiveGrowthWallet({
                   Points stay reserved until staff confirm fulfilment or you
                   cancel.
                 </p>
-                <Button className="mt-4" onClick={() => navigate('redeem')}>
+                <Button className="mt-4" onClick={() => navigate("redeem")}>
                   Explore rewards <ArrowRight size={14} />
                 </Button>
               </Panel>
@@ -470,6 +515,7 @@ export function LiveGrowthWallet({
                 </ul>
               </Panel>
             </div>
+            <GrowthCredits data={data} />
             <LiveLevel data={data} />
           </TabsContent>
           <TabsContent value="audience" className="gw-tab-content">
@@ -477,7 +523,7 @@ export function LiveGrowthWallet({
               <div>
                 <h2>Your ticket audience</h2>
                 <p>
-                  Aggregated qualifying ticket activity since{' '}
+                  Aggregated qualifying ticket activity since{" "}
                   {new Date(data.policy.startsAt).toLocaleDateString()}.
                 </p>
               </div>
@@ -530,17 +576,32 @@ export function LiveGrowthWallet({
                 private purchases are not exposed.
               </p>
             </Panel>
-            <Panel title="Acquisition attribution">
-              <p className="gw-subtitle">
-                This pilot measures buyers activated by your event ticket sales.
-                First-introduction links, originator rewards and cross-event
-                referral splits are not active yet. Existing users can earn your
-                event ticket rewards equally.
-              </p>
-            </Panel>
+            <GrowthAttribution data={data} />
           </TabsContent>
           <TabsContent value="earnings" className="gw-tab-content">
             {headline}
+            <Panel title="Shared rewards by source">
+              <div className="gw-table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Source</th>
+                      <th>Gross reward</th>
+                      <th>Net after refunds</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.contributionSources.map((c) => (
+                      <tr key={`${c.category}:${c.asset}`}>
+                        <td>{c.category}</td>
+                        <td>{rewardAmount(c.gross, c.asset)}</td>
+                        <td>{rewardAmount(c.net, c.asset)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
             <div className="gw-two-col">
               {contribution}
               {earned}
@@ -584,20 +645,7 @@ export function LiveGrowthWallet({
                   loads. Redeemed: {points(data.balance.redeemed)}.
                 </p>
               </Panel>
-              <Panel title="Currency credits">
-                <p className="gw-subtitle">
-                  Currency rewards are not enabled in this ticket pilot.
-                  Marketing, cashless, supplier and ticket-fee currency credits
-                  have not been issued.
-                </p>
-                <p className="gw-note">
-                  Points do not imply a cash value or withdrawal entitlement.
-                  Your event payouts remain in the existing event financials.
-                </p>
-                <Button variant="outline" onClick={() => setRulesOpen(true)}>
-                  Read pilot rules
-                </Button>
-              </Panel>
+              <GrowthCredits data={data} />
             </div>
             {requests}
           </TabsContent>
@@ -619,7 +667,7 @@ export function LiveGrowthWallet({
             </div>
             <div className="gw-chips" aria-label="Filter reward catalogue">
               {[
-                'All rewards',
+                "All rewards",
                 ...new Set(data.catalogue.map((o) => o.category)),
               ].map((c) => (
                 <button
@@ -634,12 +682,12 @@ export function LiveGrowthWallet({
             <div className="gw-offers">
               {data.catalogue
                 .filter(
-                  (o) => category === 'All rewards' || o.category === category,
+                  (o) => category === "All rewards" || o.category === category,
                 )
                 .map((o, i) => (
                   <div className="gw-offer" key={o.id}>
                     <div
-                      className={`gw-offer-art gw-art-${['spotlight', 'purple', 'blue', 'pink', 'green'][i % 5]}`}
+                      className={`gw-offer-art gw-art-${["spotlight", "purple", "blue", "pink", "green"][i % 5]}`}
                     >
                       <span>CARROT REWARDS · DEV</span>
                       <Gift size={30} />
@@ -649,14 +697,15 @@ export function LiveGrowthWallet({
                       <h3>{o.name}</h3>
                       <p>{o.description}</p>
                       <strong className="gw-offer-price">
-                        {points(o.points)}
+                        {rewardAmount(o.amount, o.asset)}
                       </strong>
                       <Button
                         disabled={
-                          data.balance.available < o.points ||
+                          available(o.asset) < o.amount ||
                           !clean ||
-                          data.balance.debt > 0 ||
-                          !data.events.length
+                          data.hasDebt ||
+                          data.policy.paused ||
+                          !eligibleEvents(o).length
                         }
                         onClick={() => {
                           reserve.reset();
@@ -664,7 +713,7 @@ export function LiveGrowthWallet({
                             offer: o,
                             requestKey: crypto.randomUUID(),
                           });
-                          setEventId('');
+                          setEventId("");
                         }}
                       >
                         Review reward <ArrowRight size={14} />
@@ -689,41 +738,35 @@ export function LiveGrowthWallet({
                   key={t.name}
                   className={
                     data.stats.qualifyingTickets >= t.threshold
-                      ? 'gw-current-level'
-                      : ''
+                      ? "gw-current-level"
+                      : ""
                   }
                 >
                   <Crown />
                   <h3>{t.name}</h3>
                   <b>{t.threshold.toLocaleString()} qualifying tickets</b>
-                  <span>Dev pilot threshold</span>
+                  <span>{t.multiplierBps / 10000}× points</span>
                 </div>
               ))}
             </div>
-            <Panel title="Benefits and partnerships">
-              <p className="gw-subtitle">
-                The active earning rule stays {rate} points per eligible paid
-                ticket at every level. Tier multipliers, Preferred/Exclusive
-                agreements, discounts and payout-speed benefits need agreed
-                terms and are not enabled by this pilot.
-              </p>
-            </Panel>
+            <GrowthPartnerships data={data} />
           </TabsContent>
           <TabsContent value="activity" className="gw-tab-content">
             {headline}
             <LiveActivityLedger ownerId={ownerId} />
           </TabsContent>
         </Tabs>
+        {isAdmin && <GrowthDevAdmin data={data} />}
         <footer className="gw-footer">
           <span>
             <ShieldCheck size={14} />
             Reward points are separate from ticket-sale payouts.
           </span>
           <span>
-            Last processed:{' '}
+            Last processed:{" "}
             {data.stats.lastProcessedAt
               ? new Date(data.stats.lastProcessedAt).toLocaleString()
-              : 'No sales processed yet'}
+              : "No sales processed yet"}
           </span>
         </footer>
         <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
@@ -738,7 +781,7 @@ export function LiveGrowthWallet({
             <ul className="gw-checks">
               <li>
                 <Check />
-                {rate} points per eligible paid ticket, from sales created after{' '}
+                {rate} points per eligible paid ticket, from sales created after{" "}
                 {new Date(data.policy.startsAt).toLocaleString()}.
               </li>
               <li>
@@ -767,9 +810,12 @@ export function LiveGrowthWallet({
               </li>
             </ul>
             <p>
-              Originator splits, other services, currency credits, expiry and
-              tier multipliers are not active. Previously spent reversed points
-              become a visible shortfall; event payouts are never debited.
+              Shared credits use 20% of the retained test margin, capped at 100
+              currency units per transaction. Attribution is 20/60/20 with a
+              180-day originator term and a 28-day referral window. Points,
+              service credits and currencies stay separate. No expiry applies in
+              this proposed policy. Refund shortfalls block spending; event
+              payouts are never debited.
             </p>
           </DialogContent>
         </Dialog>
@@ -783,8 +829,9 @@ export function LiveGrowthWallet({
             <DialogHeader>
               <DialogTitle>Review reward request</DialogTitle>
               <DialogDescription>
-                Confirmation reserves points on dev. No promotion, notification,
-                service booking or payment happens automatically.
+                Point-to-credit exchanges complete atomically on dev. Service
+                requests reserve the displayed asset for staff review; no
+                external booking, message or payment is dispatched.
               </DialogDescription>
             </DialogHeader>
             {review && (
@@ -793,13 +840,18 @@ export function LiveGrowthWallet({
                   <h3>{review.offer.name}</h3>
                   <p>{review.offer.description}</p>
                   <div>
-                    <span>Points to reserve</span>
-                    <b>{points(review.offer.points)}</b>
+                    <span>Reward cost</span>
+                    <b>
+                      {rewardAmount(review.offer.amount, review.offer.asset)}
+                    </b>
                   </div>
                   <div>
                     <span>Available after reservation</span>
                     <b>
-                      {points(data.balance.available - review.offer.points)}
+                      {rewardAmount(
+                        available(review.offer.asset) - review.offer.amount,
+                        review.offer.asset,
+                      )}
                     </b>
                   </div>
                 </div>
@@ -811,7 +863,7 @@ export function LiveGrowthWallet({
                     onChange={(e) => setEventId(e.target.value)}
                   >
                     <option value="">Select an eligible event</option>
-                    {data.events.map((e) => (
+                    {eligibleEvents(review.offer).map((e) => (
                       <option key={e.id} value={e.id}>
                         {e.name}
                       </option>
@@ -823,12 +875,14 @@ export function LiveGrowthWallet({
                   disabled={
                     reserve.isPending ||
                     !eventId ||
-                    data.balance.available < review.offer.points ||
-                    !clean
+                    available(review.offer.asset) < review.offer.amount ||
+                    !clean ||
+                    data.hasDebt ||
+                    data.policy.paused
                   }
                   onClick={() => reserve.mutate()}
                 >
-                  {reserve.isPending ? 'Reserving…' : 'Confirm reward request'}
+                  {reserve.isPending ? "Reserving…" : "Confirm reward request"}
                   <ArrowRight size={14} />
                 </Button>
               </>
