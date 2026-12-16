@@ -1,5 +1,3 @@
-import { lazy, Suspense } from 'react';
-import { growthWalletPreviewEnabled } from '@/lib/growthWalletPreview';
 import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { ViewerDashboardProvider } from '@/contexts/ViewerDashboardProvider';
 import { ViewerFinancials } from '@/components/ViewerFinancials';
@@ -69,11 +67,6 @@ import { TransportRoutesPage } from '@/pages/TransportRoutesPage';
 import { TripsPage } from '@/pages/TripsPage';
 import { BookingsPage } from '@/pages/BookingsPage';
 
-const GrowthWallet = lazy(() =>
-  import('@/features/growth-wallet/GrowthWallet').then(module => ({ default: module.GrowthWallet }))
-);
-const walletLoading = <p className="p-6" role="status">Loading Growth Wallet preview…</p>;
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -90,15 +83,6 @@ function DashboardHome() {
 }
 
 function App() {
-  // Public, explicitly labelled sample preview; does not initialise a real
-  // account session or make API requests. Excluded from prod API builds.
-  if (growthWalletPreviewEnabled && window.location.pathname.replace(/\/$/, '') === '/growth-wallet-preview') {
-    return (
-      <ErrorBoundary>
-        <Router><Suspense fallback={walletLoading}><GrowthWallet standalone /></Suspense></Router>
-      </ErrorBoundary>
-    );
-  }
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -119,9 +103,6 @@ function App() {
                   }
                 >
                   <Route index element={<DashboardHome />} />
-                  {growthWalletPreviewEnabled && (
-                    <Route path="growth-wallet" element={<Suspense fallback={walletLoading}><GrowthWallet /></Suspense>} />
-                  )}
                   <Route path="events" element={<EventsPage />} />
                   <Route path="provider/guarantees" element={<div className="p-6 max-w-6xl"><Guarantees /></div>} />
                   <Route path="marketplace" element={<MarketplacePage />} />

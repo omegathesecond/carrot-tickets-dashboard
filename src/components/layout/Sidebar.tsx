@@ -1,11 +1,9 @@
-import { growthWalletPreviewEnabled } from '@/lib/growthWalletPreview';
 import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { VIEWER_SECTIONS, viewerStartPath } from '@/lib/viewerDashboard';
 import { Fragment, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Wallet,
   Calendar,
   ShoppingCart,
   History,
@@ -104,12 +102,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       href: homePath,
       icon: LayoutDashboard,
       show: true,
-    },
-    {
-      name: 'Growth Wallet · Preview',
-      href: '/growth-wallet',
-      icon: Wallet,
-      show: growthWalletPreviewEnabled && canManageEvents(user),
     },
     {
       name: 'Events',

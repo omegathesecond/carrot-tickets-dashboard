@@ -11,8 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OperatorCredentialsDialog } from '@/components/OperatorCredentialsDialog';
 import { OperatorGrantsField } from '@/components/OperatorGrantsField';
-import type { StockScope } from '@/lib/stockScope';
 import { matchesSearch } from '@/lib/search';
+import type { StockScope } from '@/lib/stockScope';
 
 type Credentials = { title: string; operatorName: string; phoneNumber?: string; loginCode: string; pin: string };
 
@@ -150,7 +150,7 @@ export function StallOperatorsPanel({ scope, merchantId, stallName, canDelete = 
                 </div>
               </div>
               <EventResourceActions kind="till staff" initial={{ name: op.fullName, phoneNumber: op.phoneNumber ?? '' }}
-                    canDelete={scope.kind === 'event' && canDelete} queryKey={['merchantOperators', merchantId]}
+                    canDelete={canDelete} queryKey={['merchantOperators', merchantId]}
                     onSave={(values) => apiClient.merchantOperators.update(scope, op._id, { fullName: values.name, phoneNumber: values.phoneNumber })}
                     onReveal={() => apiClient.merchantOperators.revealPin(op._id)}
                     cardIdentity={{ operatorName: op.fullName, stallName, phoneNumber: op.phoneNumber }}
