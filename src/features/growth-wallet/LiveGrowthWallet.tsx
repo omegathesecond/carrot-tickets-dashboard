@@ -524,7 +524,7 @@ export function LiveGrowthWallet({
                 <h2>Your ticket audience</h2>
                 <p>
                   Aggregated qualifying ticket activity since{" "}
-                  {new Date(data.policy.startsAt).toLocaleDateString()}.
+                  {new Date(data.policy.ticketStartsAt).toLocaleDateString()}.
                 </p>
               </div>
             </div>
@@ -782,7 +782,7 @@ export function LiveGrowthWallet({
               <li>
                 <Check />
                 {rate} base points × the snapshotted multiplier, rounded down per sale, from sales created after{" "}
-                {new Date(data.policy.startsAt).toLocaleString()}.
+                {new Date(data.policy.ticketStartsAt).toLocaleString()}.
               </li>
               <li>
                 <Check />
