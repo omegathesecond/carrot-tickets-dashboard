@@ -196,7 +196,7 @@ export function LiveGrowthWallet({
     mutationFn: (id: string) => apiClient.growthWallet.cancel(id),
     onSuccess: async () => {
       setNotice(
-        "Request cancelled. Reserved points were returned to your rewards account.",
+        "Request cancelled. Reserved rewards were returned to your account.",
       );
       await invalidate();
     },
@@ -380,8 +380,7 @@ export function LiveGrowthWallet({
       </ul>
       {!data.redemptions.length && (
         <p className="gw-subtitle">
-          No requests yet. Reviewing an offer does not spend points;
-          confirmation reserves them.
+          No requests yet. Reviewing an offer does not spend rewards. Confirmation reserves the displayed asset or completes the reviewed credit exchange.
         </p>
       )}
     </Panel>
