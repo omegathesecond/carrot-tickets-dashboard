@@ -12,7 +12,7 @@ This release is an interactive, explicitly labelled design preview. It does not 
 
 ## What is available to review
 
-- `/growth-wallet-preview`: standalone review page, no login, fictional Vibes On Main data.
+- `/growth-wallet-preview`: standalone review page, no Carrot account login, fictional Vibes On Main data. The existing Cloudflare Access sign-in still protects the dev domain.
 - `/growth-wallet`: same sample experience inside the existing dev dashboard layout.
 - Overview, My Audience, Earnings, Rewards, Redeem, Levels and Activity tabs; URL-driven selection and browser history.
 - Contribution and spending charts, 3/6-month chart selection, sample activity with category/status/month/search filters, pagination and matching CSV export.
@@ -150,4 +150,4 @@ Backend acceptance must cover replayed and out-of-order source events; concurren
 
 Local: seven focused checks cover tab navigation, sample labels, activity filters, matching CSV export, review-before-redemption, insufficient sample points, reset, proposal disclosures and the dev/prod routing boundary. TypeScript/Vite production build and targeted lint run separately. Chrome desktop and 390px mobile preview inspected, including a sample reservation and a filtered reversal row; no horizontal document overflow observed in those views, and no browser console errors at inspection.
 
-Deployment receipt is recorded separately after the dev branch deploy completes. No backend or production deployment, real rewards, actual marketing reach, supplier fulfilment or customer acceptance is established by these checks.
+Deployment receipt is recorded separately after the dev branch deploy completes. The custom dev domain presents its existing Cloudflare Access email sign-in in the review browser; hosted UI verification behind that sign-in remains uncompleted. No Access policy was changed or bypassed. No backend or production deployment, real rewards, actual marketing reach, supplier fulfilment or customer acceptance is established by these checks.

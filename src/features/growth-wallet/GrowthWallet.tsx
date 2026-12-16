@@ -401,7 +401,7 @@ export function GrowthWallet({ standalone = false }: { standalone?: boolean }) {
             <Panel title="Audience spending trend" action={range}>
               <TrendChart audience months={months} />
               <p className="gw-note">
-                Chart shows a six-month sample, not lifetime spending.
+                Chart shows a {months}-month sample, not lifetime spending.
               </p>
             </Panel>
           </div>
