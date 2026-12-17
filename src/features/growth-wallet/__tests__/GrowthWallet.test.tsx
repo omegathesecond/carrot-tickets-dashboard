@@ -32,7 +32,7 @@ vi.mock('recharts', () => {
   );
 });
 afterEach(cleanup);
-function open(tab = 'overview') {
+function open(tab = 'earnings') {
   return render(
     <MemoryRouter initialEntries={[`/growth-wallet-preview?tab=${tab}`]}>
       <GrowthWallet standalone />
@@ -41,40 +41,21 @@ function open(tab = 'overview') {
 }
 
 describe('Growth Wallet dev preview', () => {
-  it('labels sample data and renders all seven accessible tabs', () => {
+  it('opens Earnings and shows the four tabs in order', () => {
     open();
     expect(screen.getByText('DEV PREVIEW')).toBeTruthy();
-    expect(screen.getAllByRole('tab')).toHaveLength(7);
-    expect(screen.getAllByText('20%')).toHaveLength(2);
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
-      '7450',
-    );
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'My Audience' }), {
-      button: 0,
-      ctrlKey: false,
-    });
-    expect(
-      screen.getByRole('heading', { name: 'My Carrot Audience' }),
-    ).toBeTruthy();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Earnings', 'My Audience', 'Redeem', 'Levels',
+    ]);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    fireEvent.mouseDown(tabs[1], { button: 0, ctrlKey: false });
+    expect(screen.getByRole('heading', { name: 'My Carrot Audience' })).toBeTruthy();
   });
 
-  it('combines category, search, date and status filters and reports no matches', () => {
-    open('activity');
-    fireEvent.click(screen.getByRole('button', { name: 'Accommodation' }));
-    expect(screen.getAllByRole('row')).toHaveLength(3);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Reward status' }), {
-      target: { value: 'Reversed' },
-    });
-    expect(screen.getAllByRole('row')).toHaveLength(2);
-    expect(
-      screen.getByText('Accommodation reward reversed after a refund'),
-    ).toBeTruthy();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search activity' }), {
-      target: { value: 'no-match' },
-    });
-    expect(
-      screen.getByRole('heading', { name: 'No matching activity' }),
-    ).toBeTruthy();
+  it('defaults removed tab URLs to Earnings', () => {
+    open('overview');
+    expect(screen.getByRole('tab', { name: 'Earnings' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('requires a review before reserving demo points, prevents overspend and resets', () => {

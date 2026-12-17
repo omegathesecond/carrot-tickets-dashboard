@@ -60,7 +60,7 @@ export function GrowthWallet({ standalone = false }: { standalone?: boolean }) {
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
   const tab: WalletTab =
-    tabs.find((t) => t[0] === requested)?.[0] ?? 'overview';
+    tabs.find((t) => t[0] === requested)?.[0] ?? 'earnings';
   const [months, setMonths] = useState(6);
   const [offerCategory, setOfferCategory] = useState('All rewards');
   const [selected, setSelected] = useState<Offer | null>(null);

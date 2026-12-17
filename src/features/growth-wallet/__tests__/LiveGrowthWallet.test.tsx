@@ -174,7 +174,7 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-function open(tab = "overview", isAdmin = false) {
+function open(tab = "earnings", isAdmin = false) {
   const cache = new QueryClient({
     defaultOptions: {
       queries: { retry: false, retryDelay: 0 },
@@ -189,6 +189,14 @@ function open(tab = "overview", isAdmin = false) {
     </QueryClientProvider>,
   );
 }
+it("opens Earnings with the four tabs in order", async () => {
+  open();
+  const tabs = await screen.findAllByRole("tab");
+  expect(tabs.map((tab) => tab.textContent)).toEqual([
+    "Earnings", "My Audience", "Redeem", "Levels",
+  ]);
+  expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+});
 it("loads persisted dev points without importing the sample balance", async () => {
   open();
   expect(await screen.findByText("1,000 pts")).toBeTruthy();
