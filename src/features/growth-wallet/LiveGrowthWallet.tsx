@@ -186,7 +186,7 @@ export function LiveGrowthWallet({
       setReview(null);
       setNotice(
         review?.offer.delivery === "credit"
-          ? "Exchange completed. Restricted dev credit is now available."
+          ? "Exchange completed. Restricted credit is now available."
           : "Rewards reserved. Your request is saved and awaiting staff fulfilment.",
       );
       await invalidate();
@@ -219,6 +219,7 @@ export function LiveGrowthWallet({
             Retry Growth Wallet
           </Button>
         </div>
+        {isAdmin && <GrowthDevAdmin />}
       </div>
     );
   const data = dashboard.data;

@@ -39,6 +39,7 @@ type AdminData = {
 export function GrowthDevAdmin() {
   const cache = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [emergencyReason, setEmergencyReason] = useState("");
   const [eventId, setEventId] = useState("");
   const [buyerId, setBuyerId] = useState("");
   const [reference, setReference] = useState("");
@@ -95,7 +96,14 @@ export function GrowthDevAdmin() {
             Platform administrators only. Record a verified service settlement or
             service fulfilment; this does not contact a supplier or collect money.
           </p>
-          {query.isError ? <p role="alert">{query.error.message}</p> : null}
+          {query.isError ? <>
+            <p role="alert">{query.error.message}</p>
+            <form onSubmit={e => {e.preventDefault(); action.mutate({path: "/activation", body: {active:false, reason:emergencyReason}});}}>
+              <label>Emergency deactivation reason<input aria-label="Emergency deactivation reason" required minLength={10} value={emergencyReason} onChange={e => setEmergencyReason(e.target.value)}/></label>
+              <Button disabled={action.isPending}>Deactivate Growth Wallet</Button>
+            </form>
+            {action.isSuccess && <p role="status">Deactivation saved.</p>}
+          </> : null}
           {action.isError ? <p role="alert">{action.error.message}</p> : null}
           {fulfil.isError ? <p role="alert">{fulfil.error.message}</p> : null}
           {query.data && <GrowthRateSettings key={query.data.policy.key} policy={query.data.policy} history={query.data.policyHistory} active={query.data.active} controls={query.data.controls}/>}
