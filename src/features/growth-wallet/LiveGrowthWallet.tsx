@@ -61,7 +61,7 @@ function LiveLevel({ data }: { data: GrowthWalletData }) {
         </div>
         <div>
           <p className="gw-eyebrow">
-            DEV PILOT · EARNED FROM QUALIFYING TICKETS
+            EARNED FROM QUALIFYING TICKETS
           </p>
           <h2>Carrot {current.name} Organiser</h2>
           <p>
@@ -225,7 +225,7 @@ export function LiveGrowthWallet({
     );
   const data = dashboard.data;
   const clean =
-    data.policy.active && data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
+    data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
   const rate = data.policy.pointsPerTicket;
   const tiers = data.level.tiers.map((t) => ({ ...t, threshold: t.tickets }));
   const available = (asset: GrowthAsset) =>
@@ -703,7 +703,7 @@ export function LiveGrowthWallet({
                       <Button
                         disabled={
                           available(o.asset) < o.amount ||
-                          !clean ||
+                          !clean || !data.policy.active ||
                           data.hasDebt ||
                           data.policy.paused ||
                           !eligibleEvents(o).length
@@ -875,7 +875,7 @@ export function LiveGrowthWallet({
                     reserve.isPending ||
                     !eventId ||
                     available(review.offer.asset) < review.offer.amount ||
-                    !clean ||
+                    !clean || !data.policy.active ||
                     data.hasDebt ||
                     data.policy.paused
                   }
