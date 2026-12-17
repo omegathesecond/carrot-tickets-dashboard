@@ -22,6 +22,7 @@ vi.mock("@/lib/api", () => ({
       cancel: vi.fn(),
       sync: vi.fn(),
       export: vi.fn(),
+      admin: vi.fn(),
     },
   },
 }));
@@ -173,7 +174,7 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-function open(tab = "overview") {
+function open(tab = "overview", isAdmin = false) {
   const cache = new QueryClient({
     defaultOptions: {
       queries: { retry: false, retryDelay: 0 },
@@ -183,7 +184,7 @@ function open(tab = "overview") {
   return render(
     <QueryClientProvider client={cache}>
       <MemoryRouter initialEntries={[`/growth-wallet?tab=${tab}`]}>
-        <LiveGrowthWallet ownerId="owner-1" ownerName="Dev Test Organiser" />
+        <LiveGrowthWallet ownerId="owner-1" ownerName="Dev Test Organiser" isAdmin={isAdmin}/>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -359,4 +360,15 @@ it("shows paused policy state and prevents new requests", async () => {
     ),
   ).toBe(true);
   expect(screen.getByText(/paused for review/)).toBeTruthy();
+});
+
+it("keeps emergency deactivation available when ledger and admin reads fail", async () => {
+ vi.mocked(apiClient.growthWallet.dashboard).mockRejectedValue(new Error("Ledger reconciliation failed"));
+ vi.mocked(apiClient.growthWallet.admin).mockRejectedValueOnce(new Error("Admin overview unavailable")).mockResolvedValueOnce({active:false});
+ open("overview",true);
+ fireEvent.click(await screen.findByRole("button",{name:"Open admin controls"}));
+ fireEvent.change(await screen.findByLabelText("Emergency deactivation reason"),{target:{value:"Emergency stop during ledger investigation"}});
+ fireEvent.click(screen.getByRole("button",{name:"Deactivate Growth Wallet"}));
+ expect(await screen.findByText("Deactivation saved.")).toBeTruthy();
+ expect(apiClient.growthWallet.admin).toHaveBeenLastCalledWith("/activation",{active:false,reason:"Emergency stop during ledger investigation"});
 });
