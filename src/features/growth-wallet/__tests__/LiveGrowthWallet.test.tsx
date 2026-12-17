@@ -359,7 +359,7 @@ it("shows paused policy state and prevents new requests", async () => {
       "disabled",
     ),
   ).toBe(true);
-  expect(screen.getByText(/paused for review/)).toBeTruthy();
+  expect(screen.getByText(/New rewards and spending are stopped/)).toBeTruthy();
 });
 
 it("keeps emergency deactivation available when ledger and admin reads fail", async () => {

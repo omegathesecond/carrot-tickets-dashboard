@@ -23,7 +23,7 @@ export function GrowthRateSettings({policy, active, history, controls}: {policy:
   const [controlReason, setControlReason] = useState("");
   const change = useMutation({mutationFn: (input: {path: string; body: unknown}) => apiClient.growthWallet.admin(input.path, input.body), onSuccess: () => cache.invalidateQueries({queryKey: ["growth-wallet"]})});
   const numeric = (label: string, value: number, update: (v: number) => void, step: number | "any" = 1) => <label key={label}>{label}<input aria-label={label} type="number" required min="0" step={step} value={value} onChange={e => update(Number(e.target.value))}/></label>;
-  return <section aria-label="Growth Wallet administration">
+  return <section className="gw-admin-settings" aria-label="Growth Wallet administration">
     <h3>Programme: {active ? "Active" : "Deactivated"}</h3>
     <p>Deactivation stops new rewards, exchanges and service fulfilment. Balances and history remain available. Refund reversals, clearing of existing rewards and cancellation of requests continue. Sales during deactivation never earn rewards later.</p>
     <form className="gw-ledger-tools" onSubmit={e => {e.preventDefault(); change.mutate({path: "/activation", body: {active: !active, reason: controlReason}});}}>

@@ -299,7 +299,7 @@ export function LiveGrowthWallet({
       ) : (
         <div className="gw-empty">
           <h3>No qualifying ticket sales yet</h3>
-          <p>Sell a paid ticket , then sync your rewards.</p>
+          <p>Sell a paid ticket, then sync your rewards.</p>
         </div>
       )}
     </Panel>
@@ -427,7 +427,7 @@ export function LiveGrowthWallet({
         )}
         {data.policy.paused && (
           <p role="alert" className="gw-error">
-            Dev reward earning and redemption are paused for review.
+            Growth Wallet is deactivated. New rewards and spending are stopped.
           </p>
         )}
         {data.balance.debt > 0 && (

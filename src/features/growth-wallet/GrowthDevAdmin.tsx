@@ -122,7 +122,7 @@ export function GrowthDevAdmin() {
                 value={eventId}
                 onChange={(e) => setEventId(e.target.value)}
               >
-                <option value="">Choose a event</option>
+                <option value="">Choose an event</option>
                 {query.data?.events.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.name} · {e.currency}
@@ -195,7 +195,7 @@ export function GrowthDevAdmin() {
             />
             <Button disabled={action.isPending}>Record service settlement</Button>
           </form>
-          <h3>Dev settlement refunds</h3>
+          <h3>Service settlement refunds</h3>
           <ul className="gw-requests">
             {query.data?.settlements.map((s) => (
               <li key={s._id}>

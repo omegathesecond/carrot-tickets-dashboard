@@ -1877,3 +1877,20 @@
   color: #8c8f9d;
   margin-top: 4px;
 }
+
+.gw-admin-settings { margin: 18px 0; padding: 20px; border: 1px solid #e4e2ed; border-radius: 12px; background: #f8f8fc; }
+.gw-admin-settings h3 { font-size: 18px; margin: 0 0 10px; }
+.gw-admin-settings p { margin: 10px 0 16px; color: #55596d; }
+.gw-admin-settings > form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.gw-admin-settings label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
+.gw-admin-settings input { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid #d8d6e3; border-radius: 7px; background: white; color: var(--gw-navy); }
+.gw-admin-settings label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; }
+.gw-admin-settings input[type="checkbox"] { width: 16px; min-height: 16px; flex: 0 0 16px; }
+.gw-admin-settings details { margin-top: 14px; padding: 14px; border: 1px solid #e4e2ed; border-radius: 9px; background: white; }
+.gw-admin-settings summary { font-weight: 700; cursor: pointer; }
+.gw-admin-settings .gw-ledger-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-items: end; gap: 14px; width: 100%; margin: 14px 0; }
+.gw-admin-settings fieldset { margin: 14px 0; padding: 12px; border: 1px solid #e4e2ed; border-radius: 8px; }
+.gw-admin-settings legend { padding: 0 6px; font-weight: 700; }
+.gw-admin-settings form > label { margin: 12px 0; }
+.gw-admin-settings li { overflow-wrap: anywhere; margin: 8px 0; }
+@media (max-width: 640px) { .gw-admin-settings { padding: 14px; } .gw-admin-settings > form { grid-template-columns: 1fr; } }
