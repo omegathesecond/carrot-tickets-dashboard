@@ -364,11 +364,11 @@ it("shows paused policy state and prevents new requests", async () => {
 
 it("keeps emergency deactivation available when ledger and admin reads fail", async () => {
  vi.mocked(apiClient.growthWallet.dashboard).mockRejectedValue(new Error("Ledger reconciliation failed"));
- vi.mocked(apiClient.growthWallet.admin).mockRejectedValueOnce(new Error("Admin overview unavailable")).mockResolvedValueOnce({active:false});
+ vi.mocked(apiClient.growthWallet.admin).mockImplementation((path?: string) => path ? Promise.resolve({active:false}) : Promise.reject(new Error("Admin overview unavailable")));
  open("overview",true);
  fireEvent.click(await screen.findByRole("button",{name:"Open admin controls"}));
  fireEvent.change(await screen.findByLabelText("Emergency deactivation reason"),{target:{value:"Emergency stop during ledger investigation"}});
  fireEvent.click(screen.getByRole("button",{name:"Deactivate Growth Wallet"}));
  expect(await screen.findByText("Deactivation saved.")).toBeTruthy();
- expect(apiClient.growthWallet.admin).toHaveBeenLastCalledWith("/activation",{active:false,reason:"Emergency stop during ledger investigation"});
+ expect(apiClient.growthWallet.admin).toHaveBeenCalledWith("/activation",{active:false,reason:"Emergency stop during ledger investigation"});
 });

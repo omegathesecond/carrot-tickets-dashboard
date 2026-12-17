@@ -207,6 +207,7 @@ export function LiveGrowthWallet({
         <div className="gw-content">
           <p role="status">Loading your Growth Wallet…</p>
         </div>
+        {isAdmin && <GrowthDevAdmin />}
       </div>
     );
   if (dashboard.isError)
