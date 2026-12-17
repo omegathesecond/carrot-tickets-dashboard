@@ -132,8 +132,10 @@ export function LiveGrowthWallet({
 }) {
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const tab: WalletTab =
-    tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "overview";
+  const tab: WalletTab | "settings" =
+    isAdmin && params.get("tab") === "settings"
+      ? "settings"
+      : tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "overview";
   const navigate = (value: string) =>
     setParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -201,26 +203,23 @@ export function LiveGrowthWallet({
       await invalidate();
     },
   });
-  if (dashboard.isPending)
+  if (dashboard.isPending || dashboard.isError)
     return (
       <div className="gw">
         <div className="gw-content">
-          <p role="status">Loading your Growth Wallet…</p>
+          {isAdmin ? (
+            <Tabs value={tab === "settings" ? "settings" : "overview"} onValueChange={navigate}>
+              <div className="gw-tabs-scroll"><TabsList className="gw-tabs">
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="settings">Settings</TabsTrigger>
+              </TabsList></div>
+              <TabsContent value="settings" className="gw-tab-content"><GrowthDevAdmin /></TabsContent>
+              <TabsContent value="overview" className="gw-tab-content">
+                {dashboard.isPending ? <p role="status">Loading your Growth Wallet…</p> : <div className="gw-error" role="alert"><h2>Could not load Growth Wallet</h2><p>{dashboard.error.message}</p><Button onClick={() => dashboard.refetch()}>Retry Growth Wallet</Button></div>}
+              </TabsContent>
+            </Tabs>
+          ) : dashboard.isPending ? <p role="status">Loading your Growth Wallet…</p> : <div className="gw-error" role="alert"><h2>Could not load Growth Wallet</h2><p>{dashboard.error.message}</p><Button onClick={() => dashboard.refetch()}>Retry Growth Wallet</Button></div>}
         </div>
-        {isAdmin && <GrowthDevAdmin />}
-      </div>
-    );
-  if (dashboard.isError)
-    return (
-      <div className="gw">
-        <div className="gw-content gw-error" role="alert">
-          <h2>Could not load Growth Wallet</h2>
-          <p>{dashboard.error.message}</p>
-          <Button onClick={() => dashboard.refetch()}>
-            Retry Growth Wallet
-          </Button>
-        </div>
-        {isAdmin && <GrowthDevAdmin />}
       </div>
     );
   const data = dashboard.data;
@@ -473,6 +472,7 @@ export function LiveGrowthWallet({
                   {label}
                 </TabsTrigger>
               ))}
+              {isAdmin && <TabsTrigger value="settings">Settings</TabsTrigger>}
             </TabsList>
           </div>
           <TabsContent value="overview" className="gw-tab-content">
@@ -756,8 +756,8 @@ export function LiveGrowthWallet({
             {headline}
             <LiveActivityLedger ownerId={ownerId} />
           </TabsContent>
+          {isAdmin && <TabsContent value="settings" className="gw-tab-content"><GrowthDevAdmin /></TabsContent>}
         </Tabs>
-        {isAdmin && <GrowthDevAdmin />}
         <footer className="gw-footer">
           <span>
             <ShieldCheck size={14} />
