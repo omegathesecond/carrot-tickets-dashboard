@@ -133,7 +133,7 @@ export function LiveGrowthWallet({
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab: WalletTab =
-    tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "overview";
+    tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "earnings";
   const navigate = (value: string) =>
     setParams((previous) => {
       const next = new URLSearchParams(previous);

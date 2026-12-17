@@ -174,7 +174,7 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-function open(tab = "overview", isAdmin = false) {
+function open(tab?: string, isAdmin = false) {
   const cache = new QueryClient({
     defaultOptions: {
       queries: { retry: false, retryDelay: 0 },
@@ -183,7 +183,7 @@ function open(tab = "overview", isAdmin = false) {
   });
   return render(
     <QueryClientProvider client={cache}>
-      <MemoryRouter initialEntries={[`/growth-wallet?tab=${tab}`]}>
+      <MemoryRouter initialEntries={[tab ? `/growth-wallet?tab=${tab}` : "/growth-wallet"]}>
         <LiveGrowthWallet ownerId="owner-1" ownerName="Dev Test Organiser" isAdmin={isAdmin}/>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -274,24 +274,13 @@ it("shows a refund shortfall and keeps existing payout funds separate", async ()
   ).toBe(true);
   expect(screen.getByText(/Ticket-sale payouts are unaffected/)).toBeTruthy();
 });
-it("sends ledger filters and exports the same filtered result set", async () => {
-  open("activity");
-  const search = await screen.findByRole("textbox", {
-    name: "Search rewards ledger",
-  });
-  fireEvent.change(search, { target: { value: "Test concert" } });
-  fireEvent.click(screen.getByRole("button", { name: "Reversed" }));
-  await waitFor(() =>
-    expect(apiClient.growthWallet.activity).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: "Test concert", kind: "reversal" }),
-    ),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
-  await waitFor(() =>
-    expect(apiClient.growthWallet.export).toHaveBeenCalledWith(
-      expect.objectContaining({ search: "Test concert", kind: "reversal" }),
-    ),
-  );
+it("opens Earnings and displays the requested tabs in order", async () => {
+  open();
+  await screen.findByRole("tab", { name: "Earnings" });
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+    "Earnings", "My Audience", "Redeem", "Levels",
+  ]);
+  expect(screen.getByRole("tab", { name: "Earnings" }).getAttribute("aria-selected")).toBe("true");
 });
 it("reviews a currency credit in its own asset and restricts event currency", async () => {
   const data = structuredClone(snapshot);
