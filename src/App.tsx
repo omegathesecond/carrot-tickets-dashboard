@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { growthWalletPreviewEnabled } from '@/lib/growthWalletPreview';
+import { growthWalletPreviewEnabled, growthWalletEnabled } from '@/lib/growthWalletPreview';
 import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { ViewerDashboardProvider } from '@/contexts/ViewerDashboardProvider';
 import { ViewerFinancials } from '@/components/ViewerFinancials';
@@ -120,7 +120,7 @@ function App() {
                   }
                 >
                   <Route index element={<DashboardHome />} />
-                  {growthWalletPreviewEnabled && (
+                  {growthWalletEnabled && (
                     <Route path="growth-wallet" element={<Suspense fallback={walletLoading}><LiveGrowthWallet /></Suspense>} />
                   )}
                   <Route path="events" element={<EventsPage />} />

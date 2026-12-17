@@ -1,4 +1,4 @@
-import { growthWalletPreviewEnabled } from '@/lib/growthWalletPreview';
+import { growthWalletEnabled } from '@/lib/growthWalletPreview';
 import { useViewerDashboard } from '@/contexts/ViewerDashboardContext';
 import { VIEWER_SECTIONS, viewerStartPath } from '@/lib/viewerDashboard';
 import { Fragment, useState } from 'react';
@@ -109,7 +109,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       name: 'Growth Wallet',
       href: '/growth-wallet',
       icon: Wallet,
-      show: growthWalletPreviewEnabled && user?.userType === 'vendor' && canManageEvents(user),
+      show: growthWalletEnabled && user?.userType === 'vendor' && canManageEvents(user),
     },
     {
       name: 'Events',

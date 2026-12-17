@@ -9,7 +9,7 @@ export function GrowthCredits({ data }: { data: GrowthWalletData }) {
   return (
     <Panel
       title="Currency credits"
-      eyebrow="Restricted dev credits · never added to points or payouts"
+      eyebrow="Restricted credits · never added to points or payouts"
     >
       <div className="gw-mini-stats">
         {data.credits.map((c) => (
@@ -69,8 +69,7 @@ export function GrowthAttribution({ data }: { data: GrowthWalletData }) {
           </div>
         </div>
         <p className="gw-subtitle">
-          Proposed split: originator 20%, current event 60%, current referrer
-          20%. Missing originator/referrer shares go to the event only when it
+          Current split: originator {data.policy.terms.originatorBps / 100}%, current event {data.policy.terms.eventBps / 100}%, current referrer {data.policy.terms.referrerBps / 100}%. Missing originator/referrer shares go to the event only when it
           qualifies. Matching roles are combined into one organiser award.
         </p>
         <p className="gw-note">
@@ -200,8 +199,8 @@ export function GrowthPartnerships({ data }: { data: GrowthWalletData }) {
       <p className="gw-note">
         Multipliers are snapshotted when each ticket award is created. Refunds
         can lower the current level and reverse affected milestone credit.
-        Preferred (1.75×) and Exclusive (2×) require a separate dev staff
-        review. These test approvals create no commercial contract and do not
+        Preferred ({data.policy.terms.preferredMultiplierBps / 10000}×) and Exclusive ({data.policy.terms.exclusiveMultiplierBps / 10000}×) require a separate staff
+        review. These approvals create no commercial contract and do not
         change ticket payout timing.
       </p>
       <form
@@ -226,10 +225,10 @@ export function GrowthPartnerships({ data }: { data: GrowthWalletData }) {
           maxLength={500}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Describe your dev partnership test…"
+          placeholder="Describe your partnership request…"
         />
         <Button disabled={apply.isPending || data.policy.paused}>
-          Submit for dev review
+          Submit for staff review
         </Button>
       </form>
       {apply.isError ? <p role="alert">{apply.error.message}</p> : null}

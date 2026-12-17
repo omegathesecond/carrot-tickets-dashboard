@@ -57,8 +57,12 @@ const snapshot: GrowthWalletData = {
     acquisitionEnabled: false,
     tierMultipliersEnabled: true,
     paused: false,
+    active: true,
     ticketStartsAt: "2026-12-16T00:00:00Z",
     terms: {
+      originatorBps:2000,eventBps:6000,referrerBps:2000,preferredMultiplierBps:17500,exclusiveMultiplierBps:20000,
+      exchangePoints:500,exchangeCreditCents:5000,creditRequestCents:1000,homepagePoints:1000,pushPoints:2500,cashlessPoints:500,featuredPoints:750,supplierPoints:1000,manualSettlementsEnabled:true,
+      levels: [{name:"Starter",tickets:0,multiplierBps:10000,marketingCreditCents:0,cashlessDiscountBps:0}],
       originDays: 180,
       referralDays: 28,
       beforeEventDays: 7,

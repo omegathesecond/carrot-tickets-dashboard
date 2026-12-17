@@ -1,3 +1,22 @@
+export interface GrowthRates {
+  originatorBps: number; eventBps: number; referrerBps: number;
+  preferredMultiplierBps: number; exclusiveMultiplierBps: number;
+  exchangePoints: number; exchangeCreditCents: number; creditRequestCents: number;
+  homepagePoints: number; pushPoints: number; cashlessPoints: number; featuredPoints: number; supplierPoints: number;
+  manualSettlementsEnabled: boolean;
+  levels: GrowthTier[];
+      originDays: number;
+      referralDays: number;
+      beforeEventDays: number;
+      afterEventDays: number;
+      poolBps: number;
+      poolCapCents: number;
+      acquisitionPoints: number;
+      activationPoints: number;
+      dormancyDays: number;
+      repeatEventPoints: number;
+}
+
 export type GrowthAsset =
   | "points"
   | `${"marketing" | "cashless" | "supplier" | "ticket-fee"}:${"SZL" | "ZAR"}`;
@@ -49,18 +68,8 @@ export interface GrowthWalletData {
     environment: string;
     paused: boolean;
     ticketStartsAt: string;
-    terms: {
-      originDays: number;
-      referralDays: number;
-      beforeEventDays: number;
-      afterEventDays: number;
-      poolBps: number;
-      poolCapCents: number;
-      acquisitionPoints: number;
-      activationPoints: number;
-      dormancyDays: number;
-      repeatEventPoints: number;
-    };
+    terms: GrowthRates;
+    active: boolean;
     currencyCreditsEnabled: boolean;
     acquisitionEnabled: boolean;
     tierMultipliersEnabled: boolean;

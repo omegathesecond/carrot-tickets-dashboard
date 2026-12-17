@@ -1,11 +1,13 @@
+import {GrowthRateSettings, type RateVersion, type ProgrammeControl} from "./GrowthRateSettings";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import type { GrowthWalletData, GrowthAsset } from "@/types/growthWallet";
+import type { GrowthAsset } from "@/types/growthWallet";
 import { Panel } from "./WalletUI";
 import { rewardAmount } from "./rewardAmount";
 type AdminData = {
+  policy: RateVersion; policyHistory: RateVersion[]; controls: ProgrammeControl[]; active: boolean;
   events: Array<{
     id: string;
     name: string;
@@ -34,7 +36,7 @@ type AdminData = {
     status: string;
   }>;
 };
-export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
+export function GrowthDevAdmin() {
   const cache = useQueryClient();
   const [open, setOpen] = useState(false);
   const [eventId, setEventId] = useState("");
@@ -80,33 +82,23 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
   }
   return (
     <Panel
-      title="Dev staff review"
+      title="Super admin controls"
       action={
         <Button variant="outline" onClick={() => setOpen((v) => !v)}>
-          {open ? "Hide dev controls" : "Open dev controls"}
+          {open ? "Hide admin controls" : "Open admin controls"}
         </Button>
       }
     >
       {open ? (
         <>
           <p className="gw-note">
-            Platform administrators only. Record a verified dev settlement or
-            test fulfilment; this does not contact a supplier or collect money.
+            Platform administrators only. Record a verified service settlement or
+            service fulfilment; this does not contact a supplier or collect money.
           </p>
           {query.isError ? <p role="alert">{query.error.message}</p> : null}
           {action.isError ? <p role="alert">{action.error.message}</p> : null}
           {fulfil.isError ? <p role="alert">{fulfil.error.message}</p> : null}
-          <Button
-            onClick={() =>
-              action.mutate({
-                path: "/pause",
-                body: { paused: !data.policy.paused },
-              })
-            }
-            disabled={action.isPending}
-          >
-            {data.policy.paused ? "Resume dev rewards" : "Pause dev rewards"}
-          </Button>
+          {query.data && <GrowthRateSettings key={query.data.policy.key} policy={query.data.policy} history={query.data.policyHistory} active={query.data.active} controls={query.data.controls}/>}
           <form
             className="gw-ledger-tools"
             onSubmit={(e) => {
@@ -122,7 +114,7 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
                 value={eventId}
                 onChange={(e) => setEventId(e.target.value)}
               >
-                <option value="">Choose a dev event</option>
+                <option value="">Choose a event</option>
                 {query.data?.events.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.name} · {e.currency}
@@ -142,7 +134,7 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
               aria-label="Settlement reference"
               required
               minLength={8}
-              placeholder="Unique test reference"
+              placeholder="Unique reference"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
             />
@@ -174,7 +166,7 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
               />
             </label>
             <label>
-              Retained test margin
+              Retained margin
               <input
                 aria-label="Settlement retained margin"
                 required
@@ -189,11 +181,11 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
               aria-label="Settlement evidence"
               required
               minLength={10}
-              placeholder="Evidence / test proof reference"
+              placeholder="Evidence / proof reference"
               value={evidence}
               onChange={(e) => setEvidence(e.target.value)}
             />
-            <Button disabled={action.isPending}>Record dev settlement</Button>
+            <Button disabled={action.isPending}>Record service settlement</Button>
           </form>
           <h3>Dev settlement refunds</h3>
           <ul className="gw-requests">
@@ -215,7 +207,7 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
                     })
                   }
                 >
-                  Record full dev refund
+                  Record full service refund
                 </Button>
               </li>
             ))}
@@ -241,7 +233,7 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
                   disabled={fulfil.isPending || completion.trim().length < 10}
                   onClick={() => fulfil.mutate(r)}
                 >
-                  Record dev fulfilment
+                  Record service fulfilment
                 </Button>
               </li>
             ))}
@@ -264,7 +256,7 @@ export function GrowthDevAdmin({ data }: { data: GrowthWalletData }) {
                         })
                       }
                     >
-                      Approve dev test
+                      Approve test
                     </Button>
                     <Button
                       variant="outline"

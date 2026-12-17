@@ -97,7 +97,7 @@ function LiveLevel({ data }: { data: GrowthWalletData }) {
           </span>
         </div>
         <p>
-          Dev test thresholds. Level multipliers apply to new ticket awards;
+          Current level thresholds. Level multipliers apply to new ticket awards;
           payout timing is unchanged.
         </p>
       </div>
@@ -205,7 +205,7 @@ export function LiveGrowthWallet({
     return (
       <div className="gw">
         <div className="gw-content">
-          <p role="status">Loading your dev Growth Wallet…</p>
+          <p role="status">Loading your Growth Wallet…</p>
         </div>
       </div>
     );
@@ -223,7 +223,7 @@ export function LiveGrowthWallet({
     );
   const data = dashboard.data;
   const clean =
-    data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
+    data.policy.active && data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
   const rate = data.policy.pointsPerTicket;
   const tiers = data.level.tiers.map((t) => ({ ...t, threshold: t.tickets }));
   const available = (asset: GrowthAsset) =>
@@ -248,7 +248,7 @@ export function LiveGrowthWallet({
       <Stat
         label="Pending points"
         value={points(data.balance.pending)}
-        detail={`${data.policy.holdSeconds}-second dev clearing hold`}
+        detail={`${data.policy.holdSeconds}-second clearing hold`}
         icon={Hourglass}
       />
       <Stat
@@ -260,7 +260,7 @@ export function LiveGrowthWallet({
       <Stat
         label="Qualifying paid tickets"
         value={data.stats.qualifyingTickets.toLocaleString()}
-        detail="Since this dev pilot started"
+        detail="Since the programme started"
         icon={Ticket}
       />
       <Stat
@@ -297,7 +297,7 @@ export function LiveGrowthWallet({
       ) : (
         <div className="gw-empty">
           <h3>No qualifying ticket sales yet</h3>
-          <p>Sell a paid ticket on dev, then sync your rewards.</p>
+          <p>Sell a paid ticket , then sync your rewards.</p>
         </div>
       )}
     </Panel>
@@ -324,7 +324,7 @@ export function LiveGrowthWallet({
               .filter((c) => c.asset === "points")
               .map((c, i) => ({
                 name: c.category,
-                detail: "Verified dev contribution",
+                detail: "Verified contribution",
                 value: c.net,
                 color: ["#9c3ceb", "#ef4c91", "#f0c541"][i % 3],
               })),
@@ -391,8 +391,8 @@ export function LiveGrowthWallet({
         <div className="gw-preview-banner">
           <span>
             <Info size={16} />
-            <b>DEV PILOT</b> Connected to dev ticket sales and the persistent
-            rewards ledger. Proposed rates; no production funds.
+            <strong role="status">{data.policy.active ? "Programme active · " : "Programme deactivated · new rewards and spending stopped · "}</strong><b>{data.policy.environment === "dev" ? "DEV PILOT" : "GROWTH WALLET"}</b> Connected to ticket sales and the persistent
+            rewards ledger. {data.policy.environment === "dev" ? "Proposed test rates; no production funds." : "Rates set by Carrot administrators. Restricted rewards have no cash-out."}
           </span>
           <button onClick={() => setRulesOpen(true)}>Reward rules</button>
         </div>
@@ -654,7 +654,7 @@ export function LiveGrowthWallet({
                 <p className="gw-eyebrow">MAKE YOUR NEXT EVENT GO FURTHER</p>
                 <h2>Use your Carrot Points.</h2>
                 <p>
-                  Requests persist on dev. Staff review and confirm fulfilment
+                  Requests persist . Staff review and confirm fulfilment
                   separately.
                 </p>
               </div>
@@ -723,7 +723,7 @@ export function LiveGrowthWallet({
             </div>
             {!data.events.length && (
               <p role="status">
-                Publish one of your own events on dev before requesting an event
+                Publish one of your own events  before requesting an event
                 reward.
               </p>
             )}
@@ -755,7 +755,7 @@ export function LiveGrowthWallet({
             <LiveActivityLedger ownerId={ownerId} />
           </TabsContent>
         </Tabs>
-        {isAdmin && <GrowthDevAdmin data={data} />}
+        {isAdmin && <GrowthDevAdmin />}
         <footer className="gw-footer">
           <span>
             <ShieldCheck size={14} />
@@ -771,10 +771,9 @@ export function LiveGrowthWallet({
         <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
           <DialogContent className="gw-dialog">
             <DialogHeader>
-              <DialogTitle>Dev ticket reward rules</DialogTitle>
+              <DialogTitle>Ticket reward rules</DialogTitle>
               <DialogDescription>
-                Test rules apply to dev only and do not approve production
-                economics.
+                Rates are set by Carrot administrators. Each earning keeps the rules that applied when it was created.
               </DialogDescription>
             </DialogHeader>
             <ul className="gw-checks">
@@ -790,7 +789,7 @@ export function LiveGrowthWallet({
               </li>
               <li>
                 <Check />
-                Points clear after a {data.policy.holdSeconds}-second dev test
+                Points clear after a {data.policy.holdSeconds}-second clearing
                 hold.
               </li>
               <li>
@@ -809,9 +808,8 @@ export function LiveGrowthWallet({
               </li>
             </ul>
             <p>
-              Shared credits use 20% of the retained test margin, capped at 100
-              currency units per transaction. Attribution is 20/60/20 with a
-              180-day originator term and a 28-day referral window. Points,
+              Shared credits use {data.policy.terms.poolBps / 100}% of retained margin, capped at {data.policy.terms.poolCapCents / 100}
+              currency units per transaction. Shares: {data.policy.terms.originatorBps / 100}% originator, {data.policy.terms.eventBps / 100}% event, {data.policy.terms.referrerBps / 100}% referrer. Originator term: {data.policy.terms.originDays} days; referral window: {data.policy.terms.referralDays} days. Points,
               service credits and currencies stay separate. No expiry applies in
               this proposed policy. Refund shortfalls block spending; event
               payouts are never debited.
@@ -828,7 +826,7 @@ export function LiveGrowthWallet({
             <DialogHeader>
               <DialogTitle>Review reward request</DialogTitle>
               <DialogDescription>
-                Point-to-credit exchanges complete atomically on dev. Service
+                Point-to-credit exchanges complete atomically . Service
                 requests reserve the displayed asset for staff review; no
                 external booking, message or payment is dispatched.
               </DialogDescription>
