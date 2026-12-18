@@ -3,7 +3,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import Cropper from 'react-easy-crop';
 import { Crop, Loader2, Maximize2 } from 'lucide-react';
 import { cropResize, fitResize, type CropRect } from '@/lib/image';
-import { CROP_PRESETS, alwaysCrops, maxEdgeFor, outputSizeFor, type CropPresetKey } from '@/lib/cropPresets';
+import { CROP_PRESETS, alwaysCrops, type CropPresetKey } from '@/lib/cropPresets';
 
 interface ImageCropperDialogProps {
   /** The picked file. Rendering starts as soon as this is non-null. */
@@ -124,8 +124,8 @@ export function ImageCropperDialog({ file, preset, onCancel, onCropped }: ImageC
     try {
       onCropped(
         cropping
-          ? await cropResize(file, area!, outputSizeFor(preset))
-          : await fitResize(file, maxEdgeFor(preset)),
+          ? await cropResize(file, area!)
+          : await fitResize(file),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not process the image');

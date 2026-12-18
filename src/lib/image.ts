@@ -85,7 +85,7 @@ async function decode(file: File): Promise<HTMLImageElement> {
 }
 
 /** Validate the whole image and retain its original bytes for upload. */
-export async function fitResize(file: File, _maxEdge: number): Promise<File> {
+export async function fitResize(file: File): Promise<File> {
   await decode(file);
   return file;
 }
@@ -102,7 +102,6 @@ export async function fitResize(file: File, _maxEdge: number): Promise<File> {
 export async function cropResize(
   file: File,
   rect: CropRect,
-  _out: { width: number; height: number },
   quality = 0.95,
 ): Promise<File> {
   const img = await decode(file);

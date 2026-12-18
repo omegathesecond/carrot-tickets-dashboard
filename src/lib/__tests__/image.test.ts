@@ -43,12 +43,12 @@ function fakeFile(name = 'photo.png', type = 'image/png') {
 
 describe('cropResize', () => {
   it('draws the requested crop at its natural size without upscaling', async () => {
-    await cropResize(fakeFile(), { x: 100, y: 20, width: 400, height: 400 }, { width: 512, height: 512 });
+    await cropResize(fakeFile(), { x: 100, y: 20, width: 400, height: 400 });
     expect(drawImageArgs.slice(1)).toEqual([100, 20, 400, 400, 0, 0, 400, 400]);
   });
 
   it('returns a File named after the original with a .jpg extension', async () => {
-    const out = await cropResize(fakeFile('My Photo.png'), { x: 0, y: 0, width: 10, height: 10 }, { width: 10, height: 10 });
+    const out = await cropResize(fakeFile('My Photo.png'), { x: 0, y: 0, width: 10, height: 10 });
     expect(out).toBeInstanceOf(File);
     expect(out.name).toBe('My Photo.jpg');
     expect(out.type).toBe('image/jpeg');
@@ -57,14 +57,14 @@ describe('cropResize', () => {
   it('throws instead of returning the original when the canvas yields nothing', async () => {
     toBlobResult = null;
     await expect(
-      cropResize(fakeFile(), { x: 0, y: 0, width: 10, height: 10 }, { width: 10, height: 10 }),
+      cropResize(fakeFile(), { x: 0, y: 0, width: 10, height: 10 }),
     ).rejects.toThrow(/could not process/i);
   });
 
   it('throws when the image has no dimensions', async () => {
     naturalSize = { width: 0, height: 0 };
     await expect(
-      cropResize(fakeFile(), { x: 0, y: 0, width: 10, height: 10 }, { width: 10, height: 10 }),
+      cropResize(fakeFile(), { x: 0, y: 0, width: 10, height: 10 }),
     ).rejects.toThrow(/empty/i);
   });
 });
@@ -77,7 +77,7 @@ describe('fitResize', () => {
     naturalSize = { width: 1000, height: 500 };
     const original = fakeFile('group.png', 'image/png');
 
-    const out = await fitResize(original, 1600);
+    const out = await fitResize(original);
 
     // Same File object — no decode-and-re-encode, so a PNG stays a PNG and the
     // bytes the user picked are the bytes that get uploaded.
@@ -88,14 +88,14 @@ describe('fitResize', () => {
   it('preserves the original bytes even for large images', async () => {
     naturalSize = { width: 4000, height: 3000 };
     const original = fakeFile('large.png', 'image/png');
-    expect(await fitResize(original, 1600)).toBe(original);
+    expect(await fitResize(original)).toBe(original);
     expect(drawImageArgs).toEqual([]);
   });
 
   it('throws when the image has no dimensions', async () => {
     naturalSize = { width: 0, height: 0 };
 
-    await expect(fitResize(fakeFile(), 512)).rejects.toThrow(/empty/i);
+    await expect(fitResize(fakeFile())).rejects.toThrow(/empty/i);
   });
 });
 
@@ -103,8 +103,8 @@ describe('fitResize', () => {
 describe("original upload provenance", () => {
   it("keeps the first original and composes crop coordinates across successive edits", async () => {
     const original = fakeFile("original.png");
-    const first = await cropResize(original, {x: 100, y: 20, width: 400, height: 400}, {width: 400, height: 400});
-    const second = await cropResize(first, {x: 20, y: 30, width: 100, height: 100}, {width: 100, height: 100});
+    const first = await cropResize(original, {x: 100, y: 20, width: 400, height: 400});
+    const second = await cropResize(first, {x: 20, y: 30, width: 100, height: 100});
     expect(imageUploadSource(second)).toEqual({original, crop: {left: 120, top: 50, width: 100, height: 100}});
     const form = new FormData();
     appendImageUpload(form, "avatar", second);
