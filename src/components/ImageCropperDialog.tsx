@@ -1,32 +1,50 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as RadixDialog from '@radix-ui/react-dialog';
 import Cropper from 'react-easy-crop';
-import { Loader2 } from 'lucide-react';
-import { cropResize, type CropRect } from '@/lib/image';
-import { CROP_PRESETS, outputSizeFor, type CropPresetKey } from '@/lib/cropPresets';
+import { Crop, Loader2, Maximize2 } from 'lucide-react';
+import { cropResize, fitResize, type CropRect } from '@/lib/image';
+import { CROP_PRESETS, alwaysCrops, maxEdgeFor, outputSizeFor, type CropPresetKey } from '@/lib/cropPresets';
 
 interface ImageCropperDialogProps {
   /** The picked file. Rendering starts as soon as this is non-null. */
   file: File;
-  /** Which surface this is for — decides the locked aspect and output size. */
+  /** Which surface this is for — decides the locked aspect, the output size,
+   *  and (via `alwaysCrops`) whether cropping can be skipped at all. */
   preset: CropPresetKey;
   onCancel: () => void;
   onCropped: (file: File) => void;
 }
 
 /**
- * Locked-ratio crop step between a file input and its upload. Owns no upload
- * logic: it takes the picked File and hands back a cropped one.
+ * Framing step between a file input and its upload. Owns no upload logic: it
+ * takes the picked File and hands back a processed one.
+ *
+ * ## Cropping is OPT-IN
+ *
+ * It opens on the WHOLE picture and only crops if the user asks — the
+ * Instagram model. The version before this locked every surface to a preset
+ * ratio, so a group photo picked for a post was cut down to a 9:16 slice of
+ * its centre *before upload*: the people on the edges were destroyed in the
+ * file, not merely hidden by the frame. The two modes are:
+ *
+ *  - `original` (default) — `fitResize` keeps the original file and its
+ *    aspect ratio. The display side letterboxes it (`object-contain`); the bars
+ *    are never baked into the file, so square grid thumbnails stay clean.
+ *  - `crop` — today's locked-ratio pan/zoom, unchanged.
+ *
+ * `alwaysCrops(preset)` forces `crop` and hides the toggle for `avatar` and
+ * `brandLogo`: those render inside `rounded-full`, where a non-square photo
+ * can only ever be letterboxed into visible dead space inside the circle.
  *
  * On failure it surfaces the message and stays open rather than passing the
- * original through — an uncropped upload presented as a successful crop is
+ * original through — an unprocessed upload presented as a successful one is
  * exactly the silent fallback CLAUDE.md forbids.
  *
  * ## Why this renders as its own Radix `Dialog` rather than a bare portal
  *
  * Four of the eight call sites open this while a Radix modal `Dialog` is
  * already open underneath (UsernameEditor, CreateEventModal x2, and
- * EventQuickView -> EventMediaTab -> ComposerSheet -> CaptureScreen). Two
+ * EventPage -> EventMediaTab -> ComposerSheet -> CaptureScreen). Two
  * earlier attempts tried to live *beside* that dialog instead of *under* it,
  * and each one broke on a different containment model:
  *
@@ -80,6 +98,8 @@ interface ImageCropperDialogProps {
  * `createPortal` underneath, so that still holds.
  */
 export function ImageCropperDialog({ file, preset, onCancel, onCropped }: ImageCropperDialogProps) {
+  const locked = alwaysCrops(preset);
+  const [cropping, setCropping] = useState(locked);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<CropRect | null>(null);
@@ -96,11 +116,17 @@ export function ImageCropperDialog({ file, preset, onCancel, onCropped }: ImageC
   const onCropComplete = useCallback((_area: unknown, pixels: CropRect) => setArea(pixels), []);
 
   async function confirm() {
-    if (!area) return;
+    // Only the crop path needs an area; the full-frame path has none to wait
+    // for, which is why the button's disabled rule is mode-dependent too.
+    if (cropping && !area) return;
     setError(null);
     setBusy(true);
     try {
-      onCropped(await cropResize(file, area, outputSizeFor(preset)));
+      onCropped(
+        cropping
+          ? await cropResize(file, area!, outputSizeFor(preset))
+          : await fitResize(file, maxEdgeFor(preset)),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not process the image');
     } finally {
@@ -131,7 +157,7 @@ export function ImageCropperDialog({ file, preset, onCancel, onCropped }: ImageC
           <RadixDialog.Title className="sr-only">Crop photo</RadixDialog.Title>
 
           <div className="relative flex-1">
-            {url && (
+            {url && (cropping ? (
               <Cropper
                 image={url}
                 crop={crop}
@@ -141,29 +167,57 @@ export function ImageCropperDialog({ file, preset, onCancel, onCropped }: ImageC
                 onZoomChange={setZoom}
                 onCropComplete={onCropComplete}
               />
+            ) : (
+              // The whole picture, letterboxed against a blurred copy of
+              // itself — a preview of exactly what the feed will show, so the
+              // user can see the bars before committing and reach for Crop if
+              // they'd rather fill the frame.
+              <div className="absolute inset-0 overflow-hidden" data-testid="full-frame-preview">
+                <img src={url} alt="" aria-hidden
+                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
+                <img src={url} alt="Selected photo"
+                  className="relative h-full w-full object-contain" />
+              </div>
+            ))}
+
+            {/* Instagram puts this toggle bottom-left over the image; hidden
+                entirely on the circular surfaces, which have no second mode. */}
+            {!locked && (
+              <button
+                type="button"
+                onClick={() => setCropping((c) => !c)}
+                disabled={busy}
+                className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-2 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-black/75 disabled:opacity-60"
+              >
+                {cropping
+                  ? <><Maximize2 className="h-4 w-4" /> Full photo</>
+                  : <><Crop className="h-4 w-4" /> Crop</>}
+              </button>
             )}
           </div>
 
-          <div className="space-y-3 bg-white p-4">
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <label className="flex items-center gap-3">
-              <span className="text-xs text-slate-500">Zoom</span>
-              <input
-                type="range" min={1} max={3} step={0.01} value={zoom}
-                onChange={(e) => setZoom(Number(e.target.value))}
-                aria-label="Zoom" className="w-full"
-              />
-            </label>
+          <div className="space-y-3 bg-background p-4">
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            {cropping && (
+              <label className="flex items-center gap-3">
+                <span className="text-xs text-muted-foreground">Zoom</span>
+                <input
+                  type="range" min={1} max={3} step={0.01} value={zoom}
+                  onChange={(e) => setZoom(Number(e.target.value))}
+                  aria-label="Zoom" className="w-full"
+                />
+              </label>
+            )}
             <div className="flex gap-3">
               <button
                 type="button" onClick={onCancel} disabled={busy}
-                className="flex-1 rounded-lg border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-900"
+                className="flex-1 rounded-full border border-input px-4 py-3 text-sm font-semibold"
               >
                 Cancel
               </button>
               <button
-                type="button" onClick={confirm} disabled={busy || !area}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+                type="button" onClick={confirm} disabled={busy || (cropping && !area)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Use photo
