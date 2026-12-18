@@ -30,11 +30,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Panel, Stat } from "./WalletUI";
 import { Breakdown, TrendChart } from "./WalletCharts";
+import { LiveAudience } from "./LiveAudience";
 import { LiveActivityLedger } from "./LiveActivityLedger";
 import { tabs, type WalletTab } from "./navigation";
 import {
   GrowthCredits,
-  GrowthAttribution,
   GrowthPartnerships,
 } from "./GrowthBenefits";
 import { GrowthDevAdmin } from "./GrowthDevAdmin";
@@ -541,64 +541,7 @@ export function LiveGrowthWallet({
             <LiveLevel data={data} />
           </TabsContent>
           <TabsContent value="audience" className="gw-tab-content">
-            <div className="gw-section-heading">
-              <div>
-                <h2>Your ticket audience</h2>
-                <p>
-                  Aggregated qualifying ticket activity since{" "}
-                  {new Date(data.policy.ticketStartsAt).toLocaleDateString()}.
-                </p>
-              </div>
-            </div>
-            <div className="gw-four-stats">
-              <Stat
-                primary
-                label="Registered buyers activated"
-                value={data.stats.registeredCustomers.toLocaleString()}
-                detail="Distinct registered buyers; excludes guests"
-                icon={Users}
-              />
-              <Stat
-                label="Guest sales"
-                value={data.stats.guestSales.toLocaleString()}
-                detail="Transactions; not a count of unique people"
-                icon={Ticket}
-              />
-              <Stat
-                label="Qualifying sales"
-                value={data.stats.qualifyingSales.toLocaleString()}
-                detail="Sales with remaining eligible tickets"
-                icon={Activity}
-              />
-              <Stat
-                label="Net reward points"
-                value={points(data.stats.netPoints)}
-                detail="After refund and cancellation reversals"
-                icon={Gift}
-              />
-            </div>
-            <Panel title="Ticket spend influenced by your events">
-              <div className="gw-mini-stats">
-                {data.spendByCurrency.map((s) => (
-                  <div key={s.currency}>
-                    <strong>
-                      {formatMoney(s.cents / 100, s.currency, { decimals: 2 })}
-                    </strong>
-                    <span>
-                      {s.currency} confirmed ticket face value after refunds
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {!data.spendByCurrency.length && (
-                <p className="gw-subtitle">No qualifying ticket spend yet.</p>
-              )}
-              <p className="gw-note">
-                Currencies are reported separately. Individual buyers and
-                private purchases are not exposed.
-              </p>
-            </Panel>
-            <GrowthAttribution data={data} />
+            <LiveAudience ownerId={ownerId} data={data} />
           </TabsContent>
           <TabsContent value="earnings" className="gw-tab-content">
             <div className="gw-earnings-stats">

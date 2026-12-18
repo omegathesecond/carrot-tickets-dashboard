@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, expect, it, vi } from "vitest";
+import { apiClient } from "@/lib/api";
+import { LiveAudience } from "../LiveAudience";
+import type { GrowthAudienceReport, GrowthWalletData } from "@/types/growthWallet";
+vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {audience: vi.fn()}}}));
+vi.mock("../GrowthBenefits", () => ({GrowthAttribution: () => <div>Existing audience links</div>}));
+vi.mock("../WalletCharts", () => ({Breakdown: () => <div>Spending chart</div>, TrendChart: () => <div>Trend chart</div>}));
+afterEach(cleanup);
+const report: GrowthAudienceReport = {timeZone: "Africa/Mbabane", asOf: "2026-12-18T12:00:00Z", activeSince: "2026-11-18T12:00:00Z", activeAudience: 2, introducedUsers: 5, newThisMonth: 3, newLastMonth: 2, cohortMinimum: 5, spendDetailVisible: true, rewardAssets: [{asset: "points", amount: 90}], spending: [{month: "2026-12", currency: "SZL", category: "ticketing", cents: 7500, count: 1}, {month: "2026-12", currency: "SZL", category: "accommodation", cents: 15000, count: 1}, {month: "2026-12", currency: "ZAR", category: "ticketing", cents: 20000, count: 2}]};
+function open() { render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="owner" data={{} as GrowthWalletData} /></QueryClientProvider>); }
+it("shows real audience metrics and changes currency without mixing totals", async () => {
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue(report);
+  open();
+  await screen.findByRole("heading", {name: "Key Takeaways"});
+  expect(screen.getByText(/2 active people \(40.0%\)/)).toBeTruthy();
+  expect(screen.getByText(/Accommodation accounts for the largest share: 66.7%/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Audience report currency"), {target: {value: "ZAR"}});
+  expect(screen.getByText(/Ticketing accounts for the largest share: 100.0%/)).toBeTruthy();
+  expect(screen.getByText("Existing audience links")).toBeTruthy();
+});
+it("hides spending for a small cohort and surfaces report outages", async () => {
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue({...report, introducedUsers: 1, spending: null, spendDetailVisible: false});
+  open();
+  await screen.findByText(/Spending details become available/);
+  expect(screen.queryByText("Spending chart")).toBeNull();
+  cleanup();
+  vi.mocked(apiClient.growthWallet.audience).mockRejectedValue(new Error("Audience reporting unavailable"));
+  open();
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Audience reporting unavailable"), {timeout: 4000});
+  expect(screen.queryByText("Total Carrot Spend")).toBeNull();
+});

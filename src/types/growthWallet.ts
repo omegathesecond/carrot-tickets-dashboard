@@ -177,3 +177,17 @@ export interface GrowthActivityData {
   page: number;
   limit: number;
 }
+
+export interface GrowthAudienceReport {
+  timeZone: string;
+  asOf: string;
+  activeSince: string;
+  activeAudience: number;
+  introducedUsers: number;
+  newThisMonth: number;
+  newLastMonth: number;
+  cohortMinimum: number;
+  spendDetailVisible: boolean;
+  rewardAssets: Array<{asset: GrowthAsset; amount: number}>;
+  spending: Array<{month: string; currency: string; category: string; cents: number; count: number}> | null;
+}

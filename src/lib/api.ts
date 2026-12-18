@@ -1,4 +1,4 @@
-import type { GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
+import type { GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
@@ -153,6 +153,7 @@ export class ApiClient {
   }
 
   growthWallet = {
+    audience: () => this.request<GrowthAudienceReport>(`/tickets/growth-wallet/audience?${new URLSearchParams({timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone})}`),
     dashboard: () => this.request<GrowthWalletData>(`/tickets/growth-wallet?${new URLSearchParams({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}`),
     activity: (params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     sync: () => this.request<{ processed: number; failed: number }>('/tickets/growth-wallet/sync', { method: 'POST' }),
