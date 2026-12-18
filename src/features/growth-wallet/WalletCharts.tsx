@@ -53,7 +53,7 @@ export function TrendChart({
             <CartesianGrid vertical={false} stroke="#eeeef4" />
             <XAxis dataKey="month" axisLine={false} tickLine={false} />
             <YAxis
-              tickFormatter={(v) => `${Math.round(v / 1000)}k`}
+              tickFormatter={(v) => formatValue(Number(v))}
               width={45}
               axisLine={false}
               tickLine={false}
@@ -76,7 +76,7 @@ export function TrendChart({
             <CartesianGrid vertical={false} stroke="#eeeef4" />
             <XAxis dataKey="month" axisLine={false} tickLine={false} />
             <YAxis
-              tickFormatter={(v) => `${v / 1000}k`}
+              tickFormatter={(v) => formatValue(Number(v))}
               width={40}
               axisLine={false}
               tickLine={false}
