@@ -1,4 +1,4 @@
-import { useReportingPreferences } from "./ReportingPreferences";
+import { useReportingPreferences } from "./useReportingPreferences";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
@@ -45,8 +45,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
       <label>Sort <select aria-label="Sort earnings history" value={sort} onChange={e => change(() => setSort(e.target.value as typeof sort))}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest" disabled={!asset}>Highest reward first</option><option value="lowest" disabled={!asset}>Lowest reward first</option></select></label>
     </div>
     {invalidDates ? <p role="alert">The start date must be on or before the end date.</p> : query.isError ? <div role="alert" className="gw-error"><p>{query.error.message}</p><Button variant="outline" onClick={() => query.refetch()}>Retry ledger</Button></div> : query.isPending ? <p role="status">Loading earnings history…</p> : <>
-      {query.data.total === 0 ? <div className="gw-empty"><h3>{filtered ? "No matching rewards" : "No qualifying rewards yet."}</h3><p>{filtered ? "Try another source, status or date range." : "Your rewards will appear here when eligible activity is completed and verified."}</p>{!filtered && <a href="?tab=audience">Share an audience link</a>}</div> : <>
-        <div className="gw-table-scroll"><table><thead><tr><th>Date</th><th>Activity</th><th>Source</th><th>Reward</th><th>Status</th><th>More actions</th></tr></thead><tbody>{query.data.entries.map(e => <tr key={e.id}>
+        <div className="gw-table-scroll"><table><thead><tr><th>Date</th><th>Activity</th><th>Source</th><th>Reward</th><th>Status</th><th>More actions</th></tr></thead><tbody>{query.data.total === 0 && <tr><td colSpan={6} className="gw-history-empty">{filtered ? "No matching rewards." : "No qualifying rewards yet."}</td></tr>}{query.data.entries.map(e => <tr key={e.id}>
           <td>{new Date(e.createdAt).toLocaleString("en-GB", { timeZone })}</td>
           <td><b>{e.eventName}</b><p>{e.note}</p></td>
           <td className="gw-source-name">{e.source.replaceAll("-", " ")}</td>
@@ -55,7 +54,6 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
           <td><details><summary>View details</summary><small>Reference: {e.id}</small>{e.saleRef && <small>Sale: {e.saleRef}</small>}{e.roles?.length ? <small>{e.roles.join(", ")}</small> : null}{e.postings.filter(p => p.account !== "programme").map(p => <small key={p.account}>{p.account}: {p.delta < 0 ? "−" : "+"}{rewardAmount(Math.abs(p.delta), e.asset)}</small>)}</details></td>
         </tr>)}</tbody></table></div>
         <div className="gw-pagination"><span>{query.data.total} entries · page {page} of {Math.max(1, Math.ceil(query.data.total / 10))}</span><div><Button variant="outline" size="icon" aria-label="Previous ledger page" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></Button><Button variant="outline" size="icon" aria-label="Next ledger page" disabled={page * 10 >= query.data.total} onClick={() => setPage(page + 1)}><ChevronRight size={15} /></Button></div></div>
-      </>}
     </>}
     {exportError && <p role="alert">{exportError}</p>}
   </Panel>;

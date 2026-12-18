@@ -122,6 +122,7 @@ export function Breakdown({
             : 'Reward contribution breakdown'
         }
       >
+        {total === 0 && <div className="gw-donut-empty" aria-hidden="true" />}
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie

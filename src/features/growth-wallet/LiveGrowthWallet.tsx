@@ -18,7 +18,6 @@ import {
 import { apiClient } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useViewerDashboard } from "@/contexts/ViewerDashboardContext";
-import { formatMoney } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,7 +29,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Panel, Stat } from "./WalletUI";
 import { Breakdown, TrendChart } from "./WalletCharts";
-import { ReportingPreferences, useReportingPreferences } from "./ReportingPreferences";
+import { ReportingPreferences } from "./ReportingPreferences";
+import { useReportingPreferences } from "./useReportingPreferences";
 import { LiveAudience } from "./LiveAudience";
 import { LiveActivityLedger } from "./LiveActivityLedger";
 import { tabs, type WalletTab } from "./navigation";
@@ -135,7 +135,7 @@ export function LiveGrowthWallet({
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab: WalletTab | "settings" =
-    isAdmin && params.get("tab") === "settings"
+    params.get("tab") === "settings"
       ? "settings"
       : tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "earnings";
   const navigate = (value: string) =>
@@ -208,25 +208,14 @@ export function LiveGrowthWallet({
       await invalidate();
     },
   });
-  if (dashboard.isPending || dashboard.isError)
-    return (
-      <div className="gw">
-        <div className="gw-content">
-          {isAdmin ? (
-            <Tabs value={tab === "settings" ? "settings" : "earnings"} onValueChange={navigate}>
-              <div className="gw-tabs-scroll"><TabsList className="gw-tabs">
-                <TabsTrigger value="earnings">Earnings</TabsTrigger>
-                <TabsTrigger value="settings">Settings</TabsTrigger>
-              </TabsList></div>
-              <TabsContent value="settings" className="gw-tab-content"><GrowthDevAdmin /></TabsContent>
-              <TabsContent value="earnings" className="gw-tab-content">
-                {dashboard.isPending ? <p role="status">Loading your Growth Wallet…</p> : <div className="gw-error" role="alert"><h2>Could not load Growth Wallet</h2><p>{dashboard.error.message}</p><Button onClick={() => dashboard.refetch()}>Retry Growth Wallet</Button></div>}
-              </TabsContent>
-            </Tabs>
-          ) : dashboard.isPending ? <p role="status">Loading your Growth Wallet…</p> : <div className="gw-error" role="alert"><h2>Could not load Growth Wallet</h2><p>{dashboard.error.message}</p><Button onClick={() => dashboard.refetch()}>Retry Growth Wallet</Button></div>}
-        </div>
-      </div>
-    );
+  if (dashboard.isPending || dashboard.isError || preferenceQuery.isError) {
+    const error = dashboard.error || preferenceQuery.error;
+    return <div className="gw"><div className="gw-content"><Tabs value={tab === "settings" ? "settings" : "earnings"} onValueChange={navigate}>
+      <div className="gw-tabs-scroll"><TabsList className="gw-tabs"><TabsTrigger value="earnings">Earnings</TabsTrigger><TabsTrigger value="settings">Settings</TabsTrigger></TabsList></div>
+      <TabsContent value="settings" className="gw-tab-content"><ReportingPreferences ownerId={ownerId} />{isAdmin && <GrowthDevAdmin />}</TabsContent>
+      <TabsContent value="earnings" className="gw-tab-content">{error ? <div className="gw-error" role="alert"><h2>Could not load Growth Wallet</h2><p>{error.message}</p><Button onClick={() => { dashboard.refetch(); preferenceQuery.refetch(); }}>Retry Growth Wallet</Button></div> : <p role="status">Loading your Growth Wallet…</p>}</TabsContent>
+    </Tabs></div></div>;
+  }
   const data = dashboard.data;
   const reportingReady = Boolean(accountPreferences && data.reportingTimeZone === accountPreferences.timeZone && data.months !== null);
   const clean =
@@ -278,7 +267,7 @@ export function LiveGrowthWallet({
       />
     </div>
   );
-  // Missing account preferences are an explicit setup state, never zero earnings.
+  // Successful reports use the account defaults; an empty month is a real zero.
   const trend: Array<{month: string; rewards: number}> = [];
   let thisMonth: number | null = null;
   let lastMonth: number | null = null;
@@ -293,7 +282,7 @@ export function LiveGrowthWallet({
     }
     thisMonth = trend[11].rewards;
     lastMonth = trend[10].rewards;
-    monthChange = lastMonth === 0 ? "No earnings last month to compare" : `${((thisMonth - lastMonth) / lastMonth * 100).toFixed(1)}% vs last month`;
+    monthChange = lastMonth === 0 ? (thisMonth === 0 ? "0% vs last month" : "New earnings this month") : `${((thisMonth - lastMonth) / lastMonth * 100).toFixed(1)}% vs last month`;
   }
   const earned = (
     <Panel
@@ -326,52 +315,23 @@ export function LiveGrowthWallet({
       )}
     </Panel>
   );
-  const contribution = (
-    <Panel
-      title="Earnings by Source"
-      eyebrow="Net point rewards by contribution"
-    >
-      {data.stats.netPoints > 0 ? (
-        <Breakdown
-          data={[
-            {
-              name: "Paid event tickets",
-              icon: <Ticket size={15} />,
-              detail: "Snapshotted tier rate",
-              value:
-                data.stats.netPoints -
-                data.contributionSources
-                  .filter((c) => c.asset === "points")
-                  .reduce((sum, c) => sum + c.net, 0),
-              color: "#ff7518",
-            },
-            ...data.contributionSources
-              .filter((c) => c.asset === "points")
-              .map((c, i) => {
-                const labels: Record<string, [string, typeof Gift]> = {
-                  acquisition: ["Users introduced", Users], activation: ["Accepted invitations", Users], reactivation: ["Returning users", Users],
-                  ticket: ["Introduced users’ ticket purchases", Ticket], accommodation: ["Accommodation bookings", categoryIcons.Accommodation],
-                  transport: ["Transport bookings", categoryIcons.Transport], experience: ["Experiences and activities", categoryIcons.Experiences],
-                  supplier: ["Supplier referrals", categoryIcons.Suppliers], restaurant: ["Restaurant settlements", categoryIcons.Suppliers],
-                  "repeat-event": ["Repeat-event bonuses", categoryIcons.Bonuses], "level-benefit": ["Level bonuses", categoryIcons.Bonuses],
-                };
-                const entry = labels[c.category];
-                const Icon = entry ? entry[1] : Gift;
-                return { name: entry ? entry[0] : c.category, icon: <Icon size={15} />, detail: "Verified contribution", value: c.net, color: ["#9c3ceb", "#ef4c91", "#f0c541"][i % 3] };
-              }),
-          ].filter((c) => c.value > 0)}
-          formatValue={points}
-          caption="Net point rewards"
-        />
-      ) : (
-        <p className="gw-subtitle">
-          Confirmed paid ticket sales created after the pilot starts earn
-          points. Accepted invitations and verified service settlements
-          contribute additional rewards.
-        </p>
-      )}
-    </Panel>
-  );
+  const pointSources = data.contributionSources.filter(row => row.asset === "points");
+  const contributionDefinitions = [
+    ["Ticket buyers introduced", ["acquisition"], Users],
+    ["Spending by introduced users", ["ticket"], Users],
+    ["Accommodation", ["accommodation"], categoryIcons.Accommodation],
+    ["Transport", ["transport"], categoryIcons.Transport],
+    ["Event-ticket purchases", [], Ticket],
+    ["Experiences and activities", ["experience"], categoryIcons.Experiences],
+    ["Supplier referrals", ["supplier"], categoryIcons.Suppliers],
+    ["Repeat-event bonuses", ["repeat-event"], categoryIcons.Bonuses],
+    ["Accepted invitations", ["activation"], Users],
+    ["Verified service settlements", ["restaurant"], Gift],
+    ["Returning users", ["reactivation"], Users],
+    ["Level bonuses", ["level-benefit"], Crown],
+  ] as const;
+  const sourceRows = contributionDefinitions.map(([name, keys, Icon], index) => ({name, icon: <Icon size={15} />, value: name === "Event-ticket purchases" ? data.stats.netPoints - pointSources.reduce((sum, row) => sum + row.net, 0) : pointSources.filter(row => (keys as readonly string[]).includes(row.category)).reduce((sum, row) => sum + row.net, 0), color: ["#ff7518", "#9c3ceb", "#248dc1", "#ef4c91"][index % 4]})).filter((row, index) => index < 10 || row.value !== 0);
+  const contribution = <Panel title="Earnings by Source" eyebrow="Net point rewards by contribution"><Breakdown data={sourceRows} formatValue={points} caption="Net point rewards" /></Panel>;
   const requests = (
     <Panel
       title="Your redemption requests"
@@ -422,8 +382,7 @@ export function LiveGrowthWallet({
         <div className="gw-preview-banner">
           <span>
             <Info size={16} />
-            <strong role="status">{data.policy.active ? "Programme active · " : "Programme deactivated · new rewards and spending stopped · "}</strong><b>{data.policy.environment === "dev" ? "DEV PILOT" : "GROWTH WALLET"}</b> Connected to ticket sales and the persistent
-            rewards ledger. {data.policy.environment === "dev" ? "Proposed test rates; no production funds." : "Rates set by Carrot administrators. Restricted rewards have no cash-out."}
+            <strong role="status">{data.policy.active ? "Programme active · " : "Programme deactivated · new rewards and spending stopped · "}</strong><b>{data.policy.environment === "dev" ? "DEV PILOT" : "GROWTH WALLET"}</b> {data.policy.environment === "dev" ? "Proposed test rates; no production funds." : "Rates set by Carrot administrators. Restricted rewards have no cash-out."}
           </span>
           <button onClick={() => setRulesOpen(true)}>Reward rules</button>
         </div>
@@ -502,7 +461,7 @@ export function LiveGrowthWallet({
                   {label}
                 </TabsTrigger>
               ))}
-              {isAdmin && <TabsTrigger value="settings">Settings</TabsTrigger>}
+              <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="overview" className="gw-tab-content">
@@ -553,14 +512,14 @@ export function LiveGrowthWallet({
             <LiveAudience ownerId={ownerId} data={data} />
           </TabsContent>
           <TabsContent value="earnings" className="gw-tab-content">
-            <ReportingPreferences ownerId={ownerId} />
+            {!reportingReady && <p role="alert" className="gw-error">The reporting period is unavailable. Please retry or check Settings.</p>}
             <div className="gw-earnings-stats">
-              <Stat primary label="This Month" value={reportingReady ? points(thisMonth!) : "—"} detail={reportingReady ? monthChange : "Choose reporting preferences"} icon={Activity} />
+              <Stat primary label="This Month" value={reportingReady ? points(thisMonth!) : "Unavailable"} detail={reportingReady ? monthChange : "Reporting period unavailable"} icon={Activity} />
               <Stat label="Lifetime Rewards" value={points(data.stats.netPoints)} detail="Net points earned" icon={Gift} />
               <Stat label="Pending Rewards" value={points(data.balance.pending)} detail={data.nextClearAt && reportingReady ? `Next clearing ${new Date(data.nextClearAt).toLocaleDateString("en-GB", {timeZone: accountPreferences!.timeZone})}` : `Clears within ${Math.ceil(data.policy.holdSeconds / 86400)} days`} icon={Hourglass} />
               <Stat label="Available Balance" value={points(data.balance.available)} detail="Cleared points ready to redeem" icon={Wallet} />
             </div>
-            {reportingReady && data.stats.grossPoints > 0 && <div className="gw-two-col">{contribution}{earned}</div>}
+            <div className="gw-two-col">{contribution}{earned}</div>
             {data.contributionSources.some((source) => source.asset !== "points" && source.gross > 0) && (
               <Panel title="Other reward credits" eyebrow="Credits are kept separate by currency and purpose">
                 <div className="gw-table-scroll"><table><thead><tr><th>Source</th><th>Gross reward</th><th>Net after refunds</th></tr></thead><tbody>
@@ -721,7 +680,7 @@ export function LiveGrowthWallet({
             {headline}
             <LiveActivityLedger ownerId={ownerId} />
           </TabsContent>
-          {isAdmin && <TabsContent value="settings" className="gw-tab-content"><GrowthDevAdmin /></TabsContent>}
+          <TabsContent value="settings" className="gw-tab-content"><ReportingPreferences ownerId={ownerId} />{isAdmin && <GrowthDevAdmin />}</TabsContent>
         </Tabs>
         <footer className="gw-footer">
           <span>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ReportingPreferences, useReportingPreferences } from "./ReportingPreferences";
+import { useReportingPreferences } from "./useReportingPreferences";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Users, Activity, Gift, Wallet, UserPlus, Ticket, BedDouble, Bus, Sparkles, Utensils, Layers, Circle } from "lucide-react";
 import { apiClient } from "@/lib/api";
@@ -24,7 +24,8 @@ export function LiveAudience({ ownerId, data }: {ownerId: string; data: GrowthWa
   const [months, setMonths] = useState(6);
   const query = useQuery({queryKey: ["growth-wallet", ownerId, "audience", preferences?.timeZone, preferences?.currency], queryFn: () => apiClient.growthWallet.audience(), enabled: Boolean(preferences), retry: 1, refetchInterval: 30000});
   const header = <div className="gw-section-heading"><div><h2>My Carrot Audience</h2><p>The people you’ve brought to Carrot and the value they continue to generate.</p></div><Button asChild><a href="#audience-insights">View Audience Insights <ArrowRight size={15} /></a></Button></div>;
-  if (!preferences) return <>{header}<ReportingPreferences ownerId={ownerId} /><GrowthAttribution data={data} /></>;
+  if (preferenceQuery.isError) return <>{header}<div role="alert" className="gw-error">{preferenceQuery.error.message}</div></>;
+  if (!preferences) return <>{header}{preferenceQuery.isPending ? <p role="status">Loading audience settings…</p> : <div role="alert" className="gw-error">Reporting defaults are unavailable. Please check Settings.</div>}</>;
   if (query.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
   if (query.isError) return <>{header}<div role="alert" className="gw-error"><p>{query.error.message}</p><Button onClick={() => query.refetch()}>Retry audience</Button></div></>;
   const report = query.data;
@@ -47,7 +48,7 @@ export function LiveAudience({ ownerId, data }: {ownerId: string; data: GrowthWa
   const breakdown = categories.map(([key, name, Icon, color]) => ({name, color, icon: <Icon size={15} />, value: rows.filter(row => row.category === key).reduce((sum, row) => sum + row.cents, 0)}));
   const largest = total > 0 ? [...breakdown].sort((a, b) => b.value - a.value)[0] : undefined;
   const newChange = report.newLastMonth > 0 ? `${((report.newThisMonth - report.newLastMonth) / report.newLastMonth * 100).toFixed(1)}% vs last month` : "No introductions last month to compare";
-  return <>{header}<ReportingPreferences ownerId={ownerId} />
+  return <>{header}
     <div className="gw-audience-stats">
       <Stat primary label="Users Introduced" value={report.introducedUsers.toLocaleString()} detail={`+${report.newThisMonth} this month`} icon={Users} />
       <Stat label="Active Audience" value={report.activeAudience.toLocaleString()} detail={`${activePercent.toFixed(1)}% · completed paid activity in 30 days`} icon={Activity} />

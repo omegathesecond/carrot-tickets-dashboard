@@ -46,13 +46,12 @@ it("defaults to the saved ZAR account currency and timezone across devices", asy
   expect(apiClient.growthWallet.audience).toHaveBeenCalledWith();
   expect(screen.getAllByText(/America\/New_York/).length).toBeGreaterThan(0);
 });
-it("requires an explicit preference choice instead of inventing account settings", async () => {
+it("surfaces missing reporting defaults without substituting a setup page or fake spending", async () => {
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
   vi.mocked(apiClient.growthWallet.audience).mockClear();
   open();
-  await screen.findByRole("button", {name: "Save reporting preferences"});
-  expect((screen.getByLabelText("Reporting currency") as HTMLSelectElement).value).toBe("");
-  expect((screen.getByLabelText("Reporting timezone") as HTMLSelectElement).value).toBe("");
+  await screen.findByRole("alert");
+  expect(screen.queryByRole("button", {name: "Save reporting preferences"})).toBeNull();
   expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
   expect(screen.queryByText("Total Carrot Spend")).toBeNull();
 });

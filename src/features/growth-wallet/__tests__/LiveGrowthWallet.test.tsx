@@ -283,9 +283,9 @@ it("shows a refund shortfall and keeps existing payout funds separate", async ()
 });
 it("opens Earnings and displays the requested tabs in order", async () => {
   open();
-  await screen.findByRole("tab", { name: "Earnings" });
+  await screen.findByText("1,000 pts");
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-    "Earnings", "My Audience", "Redeem", "Levels",
+    "Earnings", "My Audience", "Redeem", "Levels", "Settings",
   ]);
   expect(screen.getByRole("tab", { name: "Earnings" }).getAttribute("aria-selected")).toBe("true");
 });
@@ -379,10 +379,10 @@ it("places admin controls only in the super admin Settings tab", async () => {
   fireEvent.click(screen.getByRole("button", {name: "Open admin controls"}));
   expect(await screen.findByLabelText("Settlement event")).toBeTruthy();
 });
-it("does not expose Settings or admin controls to an ordinary organiser, including by URL", async () => {
+it("lets an organiser edit reporting settings without exposing admin controls", async () => {
   open("settings");
-  expect(await screen.findByText("1,000 pts")).toBeTruthy();
-  expect(screen.queryByRole("tab", {name: "Settings"})).toBeNull();
+  expect(await screen.findByRole("heading", {name: "Reporting settings"})).toBeTruthy();
+  expect(screen.getByLabelText("Reporting currency")).toBeTruthy();
   expect(screen.queryByText("Super admin controls")).toBeNull();
   expect(apiClient.growthWallet.admin).not.toHaveBeenCalled();
 });
@@ -400,12 +400,33 @@ it("uses the same source, movement, sorting and local dates for history and CSV"
   await waitFor(() => expect(apiClient.growthWallet.export).toHaveBeenCalledWith(listing));
 });
 
-it("shows explicit reporting setup while preserving true wallet balances", async () => {
+it("keeps the complete zero-balance Earnings dashboard and history visible without a preferences form", async () => {
+  const data = structuredClone(snapshot);
+  data.stats.grossPoints = 0; data.stats.netPoints = 0; data.stats.reversedPoints = 0;
+  data.balance.pending = 0; data.balance.available = 0; data.months = []; data.contributionSources = [];
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  vi.mocked(apiClient.growthWallet.activity).mockResolvedValue({entries: [], total: 0, page: 1, limit: 10});
+  open("earnings");
+  await screen.findByRole("heading", {name: "Earnings History"});
+  expect(screen.queryByLabelText("Reporting currency")).toBeNull();
+  expect(screen.queryByText("Choose reporting preferences")).toBeNull();
+  expect(screen.queryByRole("button", {name: "Save reporting preferences"})).toBeNull();
+  for (const label of ["This Month", "Lifetime Rewards", "Pending Rewards", "Available Balance"]) expect(screen.getByText(label).closest(".gw-stat")?.textContent).toContain("0 pts");
+  expect(screen.getByText("0% vs last month")).toBeTruthy();
+  expect(screen.getByRole("heading", {name: "Earnings Trend"})).toBeTruthy();
+  expect((screen.getByLabelText("Earnings chart period") as HTMLSelectElement).value).toBe("6");
+  for (const label of ["Ticket buyers introduced", "Spending by introduced users", "Accommodation", "Transport", "Event-ticket purchases", "Experiences and activities", "Supplier referrals", "Repeat-event bonuses", "Accepted invitations", "Verified service settlements"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("0%").length).toBe(10);
+  expect(await screen.findByRole("columnheader", {name: "Date"})).toBeTruthy();
+  expect(screen.getByRole("columnheader", {name: "More actions"})).toBeTruthy();
+  expect(screen.getAllByText("No qualifying rewards yet.")).toHaveLength(1);
+  expect(screen.getByText("How earnings work").closest("details")?.open).toBe(false);
+});
+it("surfaces an unavailable reporting period without inventing a monthly zero", async () => {
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue({...structuredClone(snapshot), reportingTimeZone: null, months: null});
   open("earnings");
-  await screen.findByRole("button", {name: "Save reporting preferences"});
-  expect(screen.getByText("Available Balance")).toBeTruthy();
-  expect(screen.queryByRole("heading", {name: "Earnings History"})).toBeNull();
-  expect(screen.getByText("Choose reporting preferences")).toBeTruthy();
+  await screen.findByRole("heading", {name: "Earnings by Source"});
+  expect(screen.getByRole("alert").textContent).toContain("reporting period is unavailable");
+  expect(screen.getByText("This Month").closest(".gw-stat")?.textContent).toContain("Unavailable");
 });
