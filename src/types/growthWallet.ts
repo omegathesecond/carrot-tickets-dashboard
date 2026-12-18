@@ -60,7 +60,7 @@ export interface GrowthRequest {
   completionReference?: string;
 }
 export interface GrowthWalletData {
-  reportingTimeZone: string;
+  reportingTimeZone: string | null;
   policy: {
     key: string;
     startsAt: string;
@@ -92,7 +92,7 @@ export interface GrowthWalletData {
     guestSales: number;
     lastProcessedAt: string | null;
   };
-  months: Array<{ month: string; points: number; tickets: number }>;
+  months: Array<{ month: string; points: number; tickets: number }> | null;
   spendByCurrency: Array<{ currency: "SZL" | "ZAR"; cents: number }>;
   nextClearAt: string | null;
   catalogue: GrowthOffer[];

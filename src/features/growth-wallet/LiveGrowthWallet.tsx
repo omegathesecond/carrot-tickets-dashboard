@@ -228,7 +228,7 @@ export function LiveGrowthWallet({
       </div>
     );
   const data = dashboard.data;
-  const reportingReady = Boolean(accountPreferences && data.reportingTimeZone === accountPreferences.timeZone);
+  const reportingReady = Boolean(accountPreferences && data.reportingTimeZone === accountPreferences.timeZone && data.months !== null);
   const clean =
     data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
   const rate = data.policy.pointsPerTicket;
@@ -278,19 +278,23 @@ export function LiveGrowthWallet({
       />
     </div>
   );
-  // Fill calendar months in the same timezone used by the reporting API.
-  const local = new Intl.DateTimeFormat("en", { timeZone: data.reportingTimeZone, year: "numeric", month: "2-digit" }).formatToParts(new Date());
-  const year = Number(local.find(p => p.type === "year")!.value);
-  const monthIndex = Number(local.find(p => p.type === "month")!.value) - 1;
-  const trend = Array.from({ length: 12 }, (_, i) => {
-    const month = new Date(Date.UTC(year, monthIndex - 11 + i, 1)).toISOString().slice(0, 7);
-    return { month, rewards: data.months.find((m) => m.month === month)?.points ?? 0 };
-  });
-  const thisMonth = trend[11].rewards;
-  const lastMonth = trend[10].rewards;
-  const monthChange = lastMonth === 0
-    ? "No earnings last month to compare"
-    : `${((thisMonth - lastMonth) / lastMonth * 100).toFixed(1)}% vs last month`;
+  // Missing account preferences are an explicit setup state, never zero earnings.
+  const trend: Array<{month: string; rewards: number}> = [];
+  let thisMonth: number | null = null;
+  let lastMonth: number | null = null;
+  let monthChange = "";
+  if (reportingReady && data.reportingTimeZone && data.months) {
+    const local = new Intl.DateTimeFormat("en", { timeZone: data.reportingTimeZone, year: "numeric", month: "2-digit" }).formatToParts(new Date());
+    const year = Number(local.find(p => p.type === "year")!.value);
+    const monthIndex = Number(local.find(p => p.type === "month")!.value) - 1;
+    for (let i = 0; i < 12; i++) {
+      const month = new Date(Date.UTC(year, monthIndex - 11 + i, 1)).toISOString().slice(0, 7);
+      trend.push({month, rewards: data.months.find(row => row.month === month)?.points ?? 0});
+    }
+    thisMonth = trend[11].rewards;
+    lastMonth = trend[10].rewards;
+    monthChange = lastMonth === 0 ? "No earnings last month to compare" : `${((thisMonth - lastMonth) / lastMonth * 100).toFixed(1)}% vs last month`;
+  }
   const earned = (
     <Panel
       title="Earnings Trend"
@@ -551,7 +555,7 @@ export function LiveGrowthWallet({
           <TabsContent value="earnings" className="gw-tab-content">
             <ReportingPreferences ownerId={ownerId} />
             <div className="gw-earnings-stats">
-              <Stat primary label="This Month" value={reportingReady ? points(thisMonth) : "—"} detail={reportingReady ? monthChange : "Choose reporting preferences"} icon={Activity} />
+              <Stat primary label="This Month" value={reportingReady ? points(thisMonth!) : "—"} detail={reportingReady ? monthChange : "Choose reporting preferences"} icon={Activity} />
               <Stat label="Lifetime Rewards" value={points(data.stats.netPoints)} detail="Net points earned" icon={Gift} />
               <Stat label="Pending Rewards" value={points(data.balance.pending)} detail={data.nextClearAt && reportingReady ? `Next clearing ${new Date(data.nextClearAt).toLocaleDateString("en-GB", {timeZone: accountPreferences!.timeZone})}` : `Clears within ${Math.ceil(data.policy.holdSeconds / 86400)} days`} icon={Hourglass} />
               <Stat label="Available Balance" value={points(data.balance.available)} detail="Cleared points ready to redeem" icon={Wallet} />

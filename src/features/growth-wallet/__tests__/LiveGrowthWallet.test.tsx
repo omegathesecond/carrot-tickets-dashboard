@@ -399,3 +399,13 @@ it("uses the same source, movement, sorting and local dates for history and CSV"
   fireEvent.click(screen.getByRole("button", {name: "Export CSV"}));
   await waitFor(() => expect(apiClient.growthWallet.export).toHaveBeenCalledWith(listing));
 });
+
+it("shows explicit reporting setup while preserving true wallet balances", async () => {
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue({...structuredClone(snapshot), reportingTimeZone: null, months: null});
+  open("earnings");
+  await screen.findByRole("button", {name: "Save reporting preferences"});
+  expect(screen.getByText("Available Balance")).toBeTruthy();
+  expect(screen.queryByRole("heading", {name: "Earnings History"})).toBeNull();
+  expect(screen.getByText("Choose reporting preferences")).toBeTruthy();
+});
