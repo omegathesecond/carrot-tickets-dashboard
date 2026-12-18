@@ -54,7 +54,7 @@ it("surfaces unavailable defaults instead of inventing account settings", async 
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
   vi.mocked(apiClient.growthWallet.audience).mockClear();
   open();
-  await screen.findByText(/Reporting defaults are unavailable/);
+  await screen.findByText(/Choose your reporting currency and timezone/);
   expect(screen.queryByRole("button", {name: "Save reporting preferences"})).toBeNull();
   expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
   expect(screen.queryByText("Total Carrot Spend")).toBeNull();
