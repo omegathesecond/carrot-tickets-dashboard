@@ -111,12 +111,14 @@ describe('ImageCropperDialog', () => {
   // this asserts the exact `aspect` react-easy-crop receives per preset.
   it('renders with the aspect locked by the preset', async () => {
     render(<ImageCropperDialog file={file()} preset="eventPoster" onCancel={vi.fn()} onCropped={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Crop$/ }));
     await screen.findByTestId('cropper');
     expect(cropStubState.lastProps).toMatchObject({ aspect: 2 / 3 });
   });
 
   it('renders with the aspect locked by the eventThumbnail preset', async () => {
     render(<ImageCropperDialog file={file()} preset="eventThumbnail" onCancel={vi.fn()} onCropped={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Crop$/ }));
     await screen.findByTestId('cropper');
     expect(cropStubState.lastProps).toMatchObject({ aspect: 16 / 9 });
   });

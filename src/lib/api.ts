@@ -1,3 +1,4 @@
+import { appendImageUpload } from "./image";
 import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
@@ -642,7 +643,7 @@ export class ApiClient {
     // Media upload methods
     uploadPoster: async (eventId: string, file: File): Promise<Event> => {
       const formData = new FormData();
-      formData.append('poster', file);
+      appendImageUpload(formData, 'poster', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -665,7 +666,7 @@ export class ApiClient {
 
     uploadMenuItemImage: async (eventId: string, file: File): Promise<string> => {
       const formData = new FormData();
-      formData.append('image', file);
+      appendImageUpload(formData, 'image', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -688,7 +689,7 @@ export class ApiClient {
 
     uploadThumbnail: async (eventId: string, file: File): Promise<Event> => {
       const formData = new FormData();
-      formData.append('thumbnail', file);
+      appendImageUpload(formData, 'thumbnail', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -712,7 +713,7 @@ export class ApiClient {
     uploadGalleryImages: async (eventId: string, files: File[]): Promise<Event> => {
       const formData = new FormData();
       files.forEach(file => {
-        formData.append('gallery', file);
+        appendImageUpload(formData, 'gallery', file);
       });
 
       const token = this.getToken();
@@ -736,7 +737,7 @@ export class ApiClient {
 
     uploadQRCode: async (eventId: string, file: File): Promise<Event> => {
       const formData = new FormData();
-      formData.append('qrcode', file);
+      appendImageUpload(formData, 'qrcode', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -1750,7 +1751,7 @@ export class ApiClient {
 
     uploadProductImage: async (scope: StockScope, file: File): Promise<string> => {
       const formData = new FormData();
-      formData.append('image', file);
+      appendImageUpload(formData, 'image', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -1864,7 +1865,7 @@ export class ApiClient {
     // Bypasses this.request (multipart body) — mirrors events.uploadPoster's fetch/header/envelope pattern.
     uploadArtwork: async (eventId: string, file: File): Promise<{ url: string }> => {
       const formData = new FormData();
-      formData.append('artwork', file);
+      appendImageUpload(formData, 'artwork', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
