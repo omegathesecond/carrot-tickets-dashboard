@@ -16,6 +16,8 @@ import type { GrowthWalletData } from "@/types/growthWallet";
 vi.mock("@/lib/api", () => ({
   apiClient: {
     growthWallet: {
+      getReportingPreferences: vi.fn(),
+      saveReportingPreferences: vi.fn(),
       dashboard: vi.fn(),
       activity: vi.fn(),
       reserve: vi.fn(),
@@ -166,6 +168,8 @@ const snapshot: GrowthWalletData = {
 };
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: {currency: "SZL", timeZone: "Africa/Mbabane"}});
+
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(
     structuredClone(snapshot),
   );
@@ -390,7 +394,7 @@ it("uses the same source, movement, sorting and local dates for history and CSV"
   fireEvent.change(screen.getByRole("combobox", {name: "Reward status"}), {target: {value: "cleared"}});
   fireEvent.change(screen.getByRole("combobox", {name: "Sort earnings history"}), {target: {value: "oldest"}});
   fireEvent.change(screen.getByLabelText("Ledger from date"), {target: {value: "2026-12-01"}});
-  await waitFor(() => expect(vi.mocked(apiClient.growthWallet.activity).mock.lastCall?.[0]).toMatchObject({source: "accommodation", status: "cleared", sort: "oldest", from: "2026-12-01", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}));
+  await waitFor(() => expect(vi.mocked(apiClient.growthWallet.activity).mock.lastCall?.[0]).toMatchObject({source: "accommodation", status: "cleared", sort: "oldest", from: "2026-12-01", timeZone: "Africa/Mbabane"}));
   const listing = vi.mocked(apiClient.growthWallet.activity).mock.lastCall![0];
   fireEvent.click(screen.getByRole("button", {name: "Export CSV"}));
   await waitFor(() => expect(apiClient.growthWallet.export).toHaveBeenCalledWith(listing));

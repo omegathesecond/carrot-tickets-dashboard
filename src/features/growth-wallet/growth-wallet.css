@@ -1907,3 +1907,7 @@
 .gw-audience-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
 .gw-audience-currency { display:flex; align-items:center; gap:10px; justify-content:flex-end; margin-bottom:14px; }
 @media(max-width:1000px) { .gw-audience-stats { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:8px; } .gw-audience-stats > * { flex:0 0 220px; scroll-snap-align:start; } }
+
+.gw-reporting-preferences { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:10px 0; }
+.gw-reporting-preferences label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.gw-reporting-preferences select { max-width: min(100%, 300px); }

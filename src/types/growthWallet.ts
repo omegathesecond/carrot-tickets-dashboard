@@ -181,6 +181,7 @@ export interface GrowthActivityData {
 }
 
 export interface GrowthAudienceReport {
+  currency: "SZL" | "ZAR";
   timeZone: string;
   asOf: string;
   activeSince: string;
@@ -193,3 +194,5 @@ export interface GrowthAudienceReport {
   rewardAssets: Array<{asset: GrowthAsset; amount: number}>;
   spending: Array<{month: string; currency: string; category: string; cents: number; count: number}> | null;
 }
+
+export interface GrowthReportingPreferences { currency: "SZL" | "ZAR"; timeZone: string }

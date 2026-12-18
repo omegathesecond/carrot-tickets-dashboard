@@ -1,3 +1,4 @@
+import { useReportingPreferences } from "./ReportingPreferences";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
@@ -19,10 +20,11 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
   const [to, setTo] = useState("");
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const preferences = useReportingPreferences(ownerId).data?.preferences;
+  const timeZone = preferences?.timeZone;
   const params = { page, asset: asset || undefined, limit: 10, status: status || undefined, source, sort, search, from: from || undefined, to: to || undefined, timeZone };
   const invalidDates = Boolean(from && to && from > to);
-  const query = useQuery({ queryKey: ["growth-wallet", ownerId, "activity", params], queryFn: () => apiClient.growthWallet.activity(params), enabled: !invalidDates, refetchInterval: 30000 });
+  const query = useQuery({ queryKey: ["growth-wallet", ownerId, "activity", params], queryFn: () => apiClient.growthWallet.activity(params), enabled: !invalidDates && Boolean(preferences), refetchInterval: 30000 });
   function change(action: () => void) { action(); setPage(1); }
   async function download() {
     setExportError(""); setExporting(true);
@@ -31,6 +33,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
     finally { setExporting(false); }
   }
   const filtered = Boolean(source || status || asset || search || from || to);
+  if (!preferences) return null;
   return <Panel title="Earnings History" eyebrow={`Reward activity · ${timeZone}`} action={<Button variant="outline" disabled={exporting || invalidDates} onClick={download}><Download size={14} />{exporting ? "Exporting…" : "Export CSV"}</Button>}>
     <div className="gw-chips" aria-label="Filter earnings by source">{sources.map(([value, label]) => <button key={value} aria-pressed={(source || "") === value} onClick={() => change(() => setSource(value || undefined))}>{label}</button>)}</div>
     <div className="gw-ledger-tools">

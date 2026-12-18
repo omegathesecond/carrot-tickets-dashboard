@@ -30,6 +30,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Panel, Stat } from "./WalletUI";
 import { Breakdown, TrendChart } from "./WalletCharts";
+import { ReportingPreferences, useReportingPreferences } from "./ReportingPreferences";
 import { LiveAudience } from "./LiveAudience";
 import { LiveActivityLedger } from "./LiveActivityLedger";
 import { tabs, type WalletTab } from "./navigation";
@@ -152,9 +153,12 @@ export function LiveGrowthWallet({
   const [eventId, setEventId] = useState("");
   const [notice, setNotice] = useState("");
   const [rulesOpen, setRulesOpen] = useState(false);
+  const preferenceQuery = useReportingPreferences(ownerId);
+  const accountPreferences = preferenceQuery.data?.preferences;
   const dashboard = useQuery({
-    queryKey: ["growth-wallet", ownerId, "dashboard"],
+    queryKey: ["growth-wallet", ownerId, "dashboard", accountPreferences?.timeZone],
     queryFn: () => apiClient.growthWallet.dashboard(),
+    enabled: !preferenceQuery.isPending,
     refetchInterval: 30000,
     retry: 1,
   });
@@ -224,6 +228,7 @@ export function LiveGrowthWallet({
       </div>
     );
   const data = dashboard.data;
+  const reportingReady = Boolean(accountPreferences && data.reportingTimeZone === accountPreferences.timeZone);
   const clean =
     data.processing.failedSales === 0 && !data.processing.hasMoreToSync;
   const rate = data.policy.pointsPerTicket;
@@ -544,13 +549,14 @@ export function LiveGrowthWallet({
             <LiveAudience ownerId={ownerId} data={data} />
           </TabsContent>
           <TabsContent value="earnings" className="gw-tab-content">
+            <ReportingPreferences ownerId={ownerId} />
             <div className="gw-earnings-stats">
-              <Stat primary label="This Month" value={points(thisMonth)} detail={monthChange} icon={Activity} />
+              <Stat primary label="This Month" value={reportingReady ? points(thisMonth) : "—"} detail={reportingReady ? monthChange : "Choose reporting preferences"} icon={Activity} />
               <Stat label="Lifetime Rewards" value={points(data.stats.netPoints)} detail="Net points earned" icon={Gift} />
-              <Stat label="Pending Rewards" value={points(data.balance.pending)} detail={data.nextClearAt ? `Next clearing ${new Date(data.nextClearAt).toLocaleDateString()}` : `Clears within ${Math.ceil(data.policy.holdSeconds / 86400)} days`} icon={Hourglass} />
+              <Stat label="Pending Rewards" value={points(data.balance.pending)} detail={data.nextClearAt && reportingReady ? `Next clearing ${new Date(data.nextClearAt).toLocaleDateString("en-GB", {timeZone: accountPreferences!.timeZone})}` : `Clears within ${Math.ceil(data.policy.holdSeconds / 86400)} days`} icon={Hourglass} />
               <Stat label="Available Balance" value={points(data.balance.available)} detail="Cleared points ready to redeem" icon={Wallet} />
             </div>
-            {data.stats.grossPoints > 0 && <div className="gw-two-col">{contribution}{earned}</div>}
+            {reportingReady && data.stats.grossPoints > 0 && <div className="gw-two-col">{contribution}{earned}</div>}
             {data.contributionSources.some((source) => source.asset !== "points" && source.gross > 0) && (
               <Panel title="Other reward credits" eyebrow="Credits are kept separate by currency and purpose">
                 <div className="gw-table-scroll"><table><thead><tr><th>Source</th><th>Gross reward</th><th>Net after refunds</th></tr></thead><tbody>
