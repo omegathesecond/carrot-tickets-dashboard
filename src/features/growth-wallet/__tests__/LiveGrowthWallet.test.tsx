@@ -285,7 +285,7 @@ it("opens Earnings and displays the requested tabs in order", async () => {
   open();
   await screen.findByRole("tab", { name: "Earnings" });
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-    "Earnings", "My Audience", "Redeem", "Levels",
+    "Earnings", "My Audience", "Redeem", "Levels", "Settings",
   ]);
   expect(screen.getByRole("tab", { name: "Earnings" }).getAttribute("aria-selected")).toBe("true");
 });
@@ -379,10 +379,10 @@ it("places admin controls only in the super admin Settings tab", async () => {
   fireEvent.click(screen.getByRole("button", {name: "Open admin controls"}));
   expect(await screen.findByLabelText("Settlement event")).toBeTruthy();
 });
-it("does not expose Settings or admin controls to an ordinary organiser, including by URL", async () => {
+it("allows organiser reporting settings without exposing admin controls", async () => {
   open("settings");
-  expect(await screen.findByText("1,000 pts")).toBeTruthy();
-  expect(screen.queryByRole("tab", {name: "Settings"})).toBeNull();
+  expect(await screen.findByRole("tab", {name: "Settings"})).toBeTruthy();
+  expect(await screen.findByRole("button", {name: "Change reporting preferences"})).toBeTruthy();
   expect(screen.queryByText("Super admin controls")).toBeNull();
   expect(apiClient.growthWallet.admin).not.toHaveBeenCalled();
 });
@@ -404,8 +404,11 @@ it("shows explicit reporting setup while preserving true wallet balances", async
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue({...structuredClone(snapshot), reportingTimeZone: null, months: null});
   open("earnings");
-  await screen.findByRole("button", {name: "Save reporting preferences"});
+  await screen.findByText("Available Balance");
   expect(screen.getByText("Available Balance")).toBeTruthy();
   expect(screen.queryByRole("heading", {name: "Earnings History"})).toBeNull();
   expect(screen.getByText("Choose reporting preferences")).toBeTruthy();
+  cleanup();
+  open("settings");
+  expect(await screen.findByRole("button", {name: "Save reporting preferences"})).toBeTruthy();
 });

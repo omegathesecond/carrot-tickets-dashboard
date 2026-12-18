@@ -135,7 +135,7 @@ export function LiveGrowthWallet({
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab: WalletTab | "settings" =
-    isAdmin && params.get("tab") === "settings"
+    params.get("tab") === "settings"
       ? "settings"
       : tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "earnings";
   const navigate = (value: string) =>
@@ -502,7 +502,7 @@ export function LiveGrowthWallet({
                   {label}
                 </TabsTrigger>
               ))}
-              {isAdmin && <TabsTrigger value="settings">Settings</TabsTrigger>}
+              <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="overview" className="gw-tab-content">
@@ -553,7 +553,6 @@ export function LiveGrowthWallet({
             <LiveAudience ownerId={ownerId} data={data} />
           </TabsContent>
           <TabsContent value="earnings" className="gw-tab-content">
-            <ReportingPreferences ownerId={ownerId} />
             <div className="gw-earnings-stats">
               <Stat primary label="This Month" value={reportingReady ? points(thisMonth!) : "—"} detail={reportingReady ? monthChange : "Choose reporting preferences"} icon={Activity} />
               <Stat label="Lifetime Rewards" value={points(data.stats.netPoints)} detail="Net points earned" icon={Gift} />
@@ -721,7 +720,7 @@ export function LiveGrowthWallet({
             {headline}
             <LiveActivityLedger ownerId={ownerId} />
           </TabsContent>
-          {isAdmin && <TabsContent value="settings" className="gw-tab-content"><GrowthDevAdmin /></TabsContent>}
+          <TabsContent value="settings" className="gw-tab-content"><ReportingPreferences ownerId={ownerId} />{isAdmin && <GrowthDevAdmin />}</TabsContent>
         </Tabs>
         <footer className="gw-footer">
           <span>
