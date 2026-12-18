@@ -23,7 +23,11 @@ it("shows real audience metrics and changes currency without mixing totals", asy
   fireEvent.change(screen.getByLabelText("Audience report currency"), {target: {value: "ZAR"}});
   expect(activity.textContent).toContain("3");
   expect(screen.getByText(/Ticketing accounts for the largest share: 100.0%/)).toBeTruthy();
+  expect(screen.queryByText("Existing audience links")).toBeNull();
+  fireEvent.click(screen.getByRole("button", {name: "View Audience Insights"}));
   expect(screen.getByText("Existing audience links")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", {name: "Back to My Audience"}));
+  expect(screen.getByRole("heading", {name: "My Carrot Audience"})).toBeTruthy();
 });
 it("hides spending for a small cohort and surfaces report outages", async () => {
   vi.mocked(apiClient.growthWallet.audience).mockResolvedValue({...report, introducedUsers: 1, spending: null, spendDetailVisible: false});
@@ -46,11 +50,11 @@ it("defaults to the saved ZAR account currency and timezone across devices", asy
   expect(apiClient.growthWallet.audience).toHaveBeenCalledWith();
   expect(screen.getAllByText(/America\/New_York/).length).toBeGreaterThan(0);
 });
-it("surfaces missing reporting defaults without substituting a setup page or fake spending", async () => {
+it("surfaces unavailable defaults instead of inventing account settings", async () => {
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
   vi.mocked(apiClient.growthWallet.audience).mockClear();
   open();
-  await screen.findByRole("alert");
+  await screen.findByText(/Reporting defaults are unavailable/);
   expect(screen.queryByRole("button", {name: "Save reporting preferences"})).toBeNull();
   expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
   expect(screen.queryByText("Total Carrot Spend")).toBeNull();
@@ -65,4 +69,14 @@ it("keeps every spending category visible when there is no spend", async () => {
   }
   expect(screen.queryByText(/accounts for the largest share/)).toBeNull();
   expect(screen.getByText(/No completed audience spending in SZL yet/)).toBeTruthy();
+});
+
+it("shows the complete zero-audience report even when spend details are private", async () => {
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue({...report, introducedUsers: 0, activeAudience: 0, newThisMonth: 0, newLastMonth: 0, rewardAssets: [], spending: null, spendDetailVisible: false});
+  open();
+  await screen.findByRole("heading", {name: "Audience Spending Breakdown"});
+  expect(screen.getByRole("heading", {name: "Audience Spend Trend"})).toBeTruthy();
+  expect(screen.getByText("Tickets Purchased")).toBeTruthy();
+  expect(screen.getByText(/Your audience insights will appear when users join/)).toBeTruthy();
+  for (const name of ["Ticketing", "Accommodation", "Transport", "Experiences", "Restaurants", "Services", "Other"]) expect(screen.getByText(`${name}: 0`)).toBeTruthy();
 });
