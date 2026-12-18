@@ -1,4 +1,4 @@
-import type { GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
+import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
@@ -153,6 +153,9 @@ export class ApiClient {
   }
 
   growthWallet = {
+    getReportingPreferences: () => this.request<{preferences: GrowthReportingPreferences | null}>('/tickets/growth-wallet/reporting-preferences'),
+    saveReportingPreferences: (preferences: GrowthReportingPreferences) => this.request<{preferences: GrowthReportingPreferences}>('/tickets/growth-wallet/reporting-preferences', {method: 'PATCH', body: JSON.stringify(preferences)}),
+    audience: () => this.request<GrowthAudienceReport>('/tickets/growth-wallet/audience'),
     dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
     activity: (params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     sync: () => this.request<{ processed: number; failed: number }>('/tickets/growth-wallet/sync', { method: 'POST' }),
@@ -163,7 +166,7 @@ export class ApiClient {
     admin:<T>(path='',body?:unknown)=>this.request<T>(`/tickets/growth-wallet/admin${path}`,body===undefined?undefined:{method:'POST',body:JSON.stringify(body)}),
     fulfil:(vendorId:string,id:string,reference:string)=>this.request(`/tickets/growth-wallet/owners/${vendorId}/redemptions/${id}/fulfil`,{method:'POST',body:JSON.stringify({reference})}),
     cancel: (id: string) => this.request(`/tickets/growth-wallet/redemptions/${id}/cancel`, { method: 'POST' }),
-    export: (params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-dev-rewards-ledger.csv'),
+    export: (params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-earnings-history.csv'),
   };
 
   marketplace<T>(path: string, options?: RequestInit): Promise<T> {

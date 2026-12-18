@@ -16,6 +16,8 @@ import type { GrowthWalletData } from "@/types/growthWallet";
 vi.mock("@/lib/api", () => ({
   apiClient: {
     growthWallet: {
+      getReportingPreferences: vi.fn(),
+      saveReportingPreferences: vi.fn(),
       dashboard: vi.fn(),
       activity: vi.fn(),
       reserve: vi.fn(),
@@ -36,6 +38,8 @@ vi.mock("recharts", () => {
       "AreaChart",
       "Area",
       "BarChart",
+      "ComposedChart",
+      "Line",
       "Bar",
       "CartesianGrid",
       "XAxis",
@@ -48,6 +52,7 @@ vi.mock("recharts", () => {
   );
 });
 const snapshot: GrowthWalletData = {
+  reportingTimeZone: "Africa/Mbabane",
   policy: {
     key: "dev-paid-tickets-v1",
     startsAt: "2026-12-16T00:00:00Z",
@@ -163,6 +168,8 @@ const snapshot: GrowthWalletData = {
 };
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: {currency: "SZL", timeZone: "Africa/Mbabane"}});
+
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(
     structuredClone(snapshot),
   );
@@ -378,4 +385,27 @@ it("does not expose Settings or admin controls to an ordinary organiser, includi
   expect(screen.queryByRole("tab", {name: "Settings"})).toBeNull();
   expect(screen.queryByText("Super admin controls")).toBeNull();
   expect(apiClient.growthWallet.admin).not.toHaveBeenCalled();
+});
+
+it("uses the same source, movement, sorting and local dates for history and CSV", async () => {
+  open("earnings");
+  await screen.findByRole("heading", {name: "Earnings History"});
+  fireEvent.click(screen.getByRole("button", {name: "Accommodation"}));
+  fireEvent.change(screen.getByRole("combobox", {name: "Reward status"}), {target: {value: "cleared"}});
+  fireEvent.change(screen.getByRole("combobox", {name: "Sort earnings history"}), {target: {value: "oldest"}});
+  fireEvent.change(screen.getByLabelText("Ledger from date"), {target: {value: "2026-12-01"}});
+  await waitFor(() => expect(vi.mocked(apiClient.growthWallet.activity).mock.lastCall?.[0]).toMatchObject({source: "accommodation", status: "cleared", sort: "oldest", from: "2026-12-01", timeZone: "Africa/Mbabane"}));
+  const listing = vi.mocked(apiClient.growthWallet.activity).mock.lastCall![0];
+  fireEvent.click(screen.getByRole("button", {name: "Export CSV"}));
+  await waitFor(() => expect(apiClient.growthWallet.export).toHaveBeenCalledWith(listing));
+});
+
+it("shows explicit reporting setup while preserving true wallet balances", async () => {
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue({...structuredClone(snapshot), reportingTimeZone: null, months: null});
+  open("earnings");
+  await screen.findByRole("button", {name: "Save reporting preferences"});
+  expect(screen.getByText("Available Balance")).toBeTruthy();
+  expect(screen.queryByRole("heading", {name: "Earnings History"})).toBeNull();
+  expect(screen.getByText("Choose reporting preferences")).toBeTruthy();
 });

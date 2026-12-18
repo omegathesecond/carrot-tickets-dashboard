@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { apiClient } from "@/lib/api";
+import { LiveAudience } from "../LiveAudience";
+import type { GrowthAudienceReport, GrowthWalletData } from "@/types/growthWallet";
+vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {audience: vi.fn(), getReportingPreferences: vi.fn(), saveReportingPreferences: vi.fn()}}}));
+vi.mock("../GrowthBenefits", () => ({GrowthAttribution: () => <div>Existing audience links</div>}));
+vi.mock("../WalletCharts", () => ({Breakdown: ({ data }: {data: {name: string; value: number}[]}) => <div>Spending chart{data.map(row => <span key={row.name}>{row.name}: {row.value}</span>)}</div>, TrendChart: () => <div>Trend chart</div>}));
+afterEach(cleanup);
+beforeEach(() => vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: {currency: "SZL", timeZone: "Africa/Mbabane"}}));
+const report: GrowthAudienceReport = {currency: "SZL",timeZone: "Africa/Mbabane", asOf: "2026-12-18T12:00:00Z", activeSince: "2026-11-18T12:00:00Z", activeAudience: 2, introducedUsers: 5, newThisMonth: 3, newLastMonth: 2, cohortMinimum: 5, spendDetailVisible: true, rewardAssets: [{asset: "points", amount: 90}], spending: [{month: "2026-12", currency: "SZL", category: "ticketing", cents: 7500, count: 1}, {month: "2026-12", currency: "SZL", category: "accommodation", cents: 15000, count: 1}, {month: "2026-12", currency: "ZAR", category: "ticketing", cents: 20000, count: 2}]};
+function open() { render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="owner" data={{} as GrowthWalletData} /></QueryClientProvider>); }
+it("shows real audience metrics and changes currency without mixing totals", async () => {
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue(report);
+  open();
+  await screen.findByRole("heading", {name: "Key Takeaways"});
+  expect(screen.getByText(/2 active people \(40.0%\)/)).toBeTruthy();
+  expect(screen.getByText(/Accommodation accounts for the largest share: 66.7%/)).toBeTruthy();
+  const activity = screen.getByText("Tickets Purchased").parentElement!;
+  expect(activity.textContent).toContain("3");
+  fireEvent.change(screen.getByLabelText("Audience report currency"), {target: {value: "ZAR"}});
+  expect(activity.textContent).toContain("3");
+  expect(screen.getByText(/Ticketing accounts for the largest share: 100.0%/)).toBeTruthy();
+  expect(screen.getByText("Existing audience links")).toBeTruthy();
+});
+it("hides spending for a small cohort and surfaces report outages", async () => {
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue({...report, introducedUsers: 1, spending: null, spendDetailVisible: false});
+  open();
+  await screen.findByText(/Spending details become available/);
+  expect(screen.queryByText("Spending chart")).toBeNull();
+  cleanup();
+  vi.mocked(apiClient.growthWallet.audience).mockRejectedValue(new Error("Audience reporting unavailable"));
+  open();
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Audience reporting unavailable"), {timeout: 4000});
+  expect(screen.queryByText("Total Carrot Spend")).toBeNull();
+});
+
+it("defaults to the saved ZAR account currency and timezone across devices", async () => {
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: {currency: "ZAR", timeZone: "America/New_York"}});
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue({...report, currency: "ZAR", timeZone: "America/New_York"});
+  open();
+  await screen.findByRole("heading", {name: "Key Takeaways"});
+  expect((screen.getByLabelText("Audience report currency") as HTMLSelectElement).value).toBe("ZAR");
+  expect(apiClient.growthWallet.audience).toHaveBeenCalledWith();
+  expect(screen.getAllByText(/America\/New_York/).length).toBeGreaterThan(0);
+});
+it("requires an explicit preference choice instead of inventing account settings", async () => {
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
+  vi.mocked(apiClient.growthWallet.audience).mockClear();
+  open();
+  await screen.findByRole("button", {name: "Save reporting preferences"});
+  expect((screen.getByLabelText("Reporting currency") as HTMLSelectElement).value).toBe("");
+  expect((screen.getByLabelText("Reporting timezone") as HTMLSelectElement).value).toBe("");
+  expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
+  expect(screen.queryByText("Total Carrot Spend")).toBeNull();
+});
+
+it("keeps every spending category visible when there is no spend", async () => {
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue({...report, spending: []});
+  open();
+  await screen.findByRole("heading", {name: "Key Takeaways"});
+  for (const name of ["Ticketing", "Accommodation", "Transport", "Experiences", "Restaurants", "Services", "Other"]) {
+    expect(screen.getByText(`${name}: 0`)).toBeTruthy();
+  }
+  expect(screen.queryByText(/accounts for the largest share/)).toBeNull();
+  expect(screen.getByText(/No completed audience spending in SZL yet/)).toBeTruthy();
+});

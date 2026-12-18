@@ -1894,3 +1894,20 @@
 .gw-admin-settings form > label { margin: 12px 0; }
 .gw-admin-settings li { overflow-wrap: anywhere; margin: 8px 0; }
 @media (max-width: 640px) { .gw-admin-settings { padding: 14px; } .gw-admin-settings > form { grid-template-columns: 1fr; } }
+
+.gw-earnings-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.gw-earnings-rules { padding: 18px 22px; border: 1px solid #eeeef4; border-radius: 12px; background: white; color: #555d70; }
+.gw-earnings-rules summary { cursor: pointer; font-weight: 700; color: #17213b; }
+.gw-earnings-rules p { margin-top: 12px; line-height: 1.6; }
+@media (max-width: 800px) { .gw-earnings-stats { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 5px; } .gw-earnings-stats > * { flex: 0 0 220px; scroll-snap-align: start; } }
+
+.gw-legend b { display: inline-flex; align-items: center; gap: 6px; }
+.gw-source-name { text-transform: capitalize; }
+
+.gw-audience-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.gw-audience-currency { display:flex; align-items:center; gap:10px; justify-content:flex-end; margin-bottom:14px; }
+@media(max-width:1000px) { .gw-audience-stats { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:8px; } .gw-audience-stats > * { flex:0 0 220px; scroll-snap-align:start; } }
+
+.gw-reporting-preferences { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:10px 0; }
+.gw-reporting-preferences label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.gw-reporting-preferences select { max-width: min(100%, 300px); }

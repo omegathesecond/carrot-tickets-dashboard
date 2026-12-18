@@ -1,0 +1,69 @@
+import { useEffect, useState } from "react";
+import { ReportingPreferences, useReportingPreferences } from "./ReportingPreferences";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Users, Activity, Gift, Wallet, UserPlus, Ticket, BedDouble, Bus, Sparkles, Utensils, Layers, Circle } from "lucide-react";
+import { apiClient } from "@/lib/api";
+import type { GrowthWalletData } from "@/types/growthWallet";
+import { Button } from "@/components/ui/button";
+import { Panel, Stat } from "./WalletUI";
+import { Breakdown, TrendChart } from "./WalletCharts";
+import { GrowthAttribution } from "./GrowthBenefits";
+import { formatMoney } from "@/lib/currency";
+import { rewardAmount } from "./rewardAmount";
+
+const categories = [
+  ["ticketing", "Ticketing", Ticket, "#ff7518"], ["accommodation", "Accommodation", BedDouble, "#9c3ceb"],
+  ["transport", "Transport", Bus, "#248dc1"], ["experiences", "Experiences", Sparkles, "#ef4c91"],
+  ["restaurants", "Restaurants", Utensils, "#d89a13"], ["services", "Services", Layers, "#26836a"], ["other", "Other", Circle, "#68738a"],
+] as const;
+export function LiveAudience({ ownerId, data }: {ownerId: string; data: GrowthWalletData}) {
+  const preferenceQuery = useReportingPreferences(ownerId);
+  const preferences = preferenceQuery.data?.preferences;
+  const [selectedCurrency, setSelectedCurrency] = useState<"SZL" | "ZAR" | null>(null);
+  useEffect(() => setSelectedCurrency(null), [preferences?.currency]);
+  const [months, setMonths] = useState(6);
+  const query = useQuery({queryKey: ["growth-wallet", ownerId, "audience", preferences?.timeZone, preferences?.currency], queryFn: () => apiClient.growthWallet.audience(), enabled: Boolean(preferences), retry: 1, refetchInterval: 30000});
+  const header = <div className="gw-section-heading"><div><h2>My Carrot Audience</h2><p>The people you’ve brought to Carrot and the value they continue to generate.</p></div><Button asChild><a href="#audience-insights">View Audience Insights <ArrowRight size={15} /></a></Button></div>;
+  if (!preferences) return <>{header}<ReportingPreferences ownerId={ownerId} /><GrowthAttribution data={data} /></>;
+  if (query.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
+  if (query.isError) return <>{header}<div role="alert" className="gw-error"><p>{query.error.message}</p><Button onClick={() => query.refetch()}>Retry audience</Button></div></>;
+  const report = query.data;
+  const currency = selectedCurrency ?? report.currency;
+  const rows = report.spending?.filter(row => row.currency === currency) ?? [];
+  const amount = (cents: number) => formatMoney(cents / 100, currency, {decimals: 2});
+  const total = rows.reduce((sum, row) => sum + row.cents, 0);
+  const activePercent = report.introducedUsers ? report.activeAudience / report.introducedUsers * 100 : 0;
+  const points = report.rewardAssets.filter(row => row.asset === "points").reduce((sum, row) => sum + row.amount, 0);
+  const credits = report.rewardAssets.filter(row => row.asset !== "points").map(row => rewardAmount(row.amount, row.asset)).join(" · ");
+  const local = new Intl.DateTimeFormat("en", {timeZone: report.timeZone, year: "numeric", month: "2-digit"}).formatToParts(new Date(report.asOf));
+  const year = Number(local.find(p => p.type === "year")!.value);
+  const monthIndex = Number(local.find(p => p.type === "month")!.value) - 1;
+  const trend = Array.from({length: 12}, (_, i) => {
+    const month = new Date(Date.UTC(year, monthIndex - 11 + i, 1)).toISOString().slice(0, 7);
+    return {month, spend: rows.filter(row => row.month === month).reduce((sum, row) => sum + row.cents, 0)};
+  });
+  const current = trend[11]!.spend;
+  const previous = trend[10]!.spend;
+  const breakdown = categories.map(([key, name, Icon, color]) => ({name, color, icon: <Icon size={15} />, value: rows.filter(row => row.category === key).reduce((sum, row) => sum + row.cents, 0)}));
+  const largest = total > 0 ? [...breakdown].sort((a, b) => b.value - a.value)[0] : undefined;
+  const newChange = report.newLastMonth > 0 ? `${((report.newThisMonth - report.newLastMonth) / report.newLastMonth * 100).toFixed(1)}% vs last month` : "No introductions last month to compare";
+  return <>{header}<ReportingPreferences ownerId={ownerId} />
+    <div className="gw-audience-stats">
+      <Stat primary label="Users Introduced" value={report.introducedUsers.toLocaleString()} detail={`+${report.newThisMonth} this month`} icon={Users} />
+      <Stat label="Active Audience" value={report.activeAudience.toLocaleString()} detail={`${activePercent.toFixed(1)}% · completed paid activity in 30 days`} icon={Activity} />
+      <Stat label="New This Month" value={report.newThisMonth.toLocaleString()} detail={newChange} icon={UserPlus} />
+      <Stat label="Total Carrot Spend" value={report.spendDetailVisible ? amount(total) : "Private cohort"} detail={`${currency} · completed activity after introduction`} icon={Wallet} />
+      <Stat label="Lifetime Rewards" value={rewardAmount(points, "points")} detail={credits || "Net points generated by your audience"} icon={Gift} />
+    </div>
+    {report.spendDetailVisible ? <>
+      <label className="gw-audience-currency">Report currency <select aria-label="Audience report currency" value={currency} onChange={e => setSelectedCurrency(e.target.value as "SZL" | "ZAR")}><option value="SZL">SZL · Emalangeni</option><option value="ZAR">ZAR · Rand</option></select></label>
+      <div className="gw-two-col">
+        <Panel title="Audience Spending Breakdown" eyebrow="Completed spending, net of refunds"><Breakdown audience data={breakdown} formatValue={amount} centerValue={amount(total)} caption={`${currency} total spend`} />{total === 0 && <p className="gw-subtitle">No completed audience spending in {currency} yet.</p>}</Panel>
+        <Panel title="Audience Spend Trend" eyebrow={report.timeZone} action={<select aria-label="Audience chart period" value={months} onChange={e => setMonths(Number(e.target.value))}><option value={3}>Last 3 months</option><option value={6}>Last 6 months</option><option value={12}>Last 12 months</option></select>}><TrendChart audience months={months} data={trend} formatValue={amount} label={`Monthly audience spending in ${currency}`} /></Panel>
+      </div>
+      <Panel title="Audience Activity" eyebrow="All currencies · completed paid activity, net of refunds"><div className="gw-four-stats">{([["ticketing", "Tickets Purchased", Ticket], ["accommodation", "Accommodation Bookings", BedDouble], ["transport", "Transport Bookings", Bus], ["experiences", "Experiences Booked", Sparkles]] as const).map(([category, label, icon]) => <Stat key={category} label={label} value={report.spending!.filter(row => row.category === category).reduce((sum, row) => sum + row.count, 0).toLocaleString()} detail="Since introduction" icon={icon} />)}</div></Panel>
+      <section id="audience-insights"><Panel title="Key Takeaways" eyebrow="From your current audience"><ul className="gw-checks"><li>{amount(total)} in completed audience spending.</li><li>{report.activeAudience.toLocaleString()} active people ({activePercent.toFixed(1)}%) in the last 30 days.</li>{largest && <li>{largest.name} accounts for the largest share: {(largest.value / total * 100).toFixed(1)}%.</li>}<li>{previous > 0 ? `Spending ${current >= previous ? "grew" : "declined"} by ${Math.abs((current - previous) / previous * 100).toFixed(1)}% compared with last month.` : current > 0 ? `Your audience spent ${amount(current)} this month, with no completed spending last month to compare.` : "No completed spending this month or last month in the selected currency."}</li></ul><p className="gw-note">Currencies stay separate. Service activity appears after a verified settlement is recorded. Dates use {report.timeZone}.</p></Panel></section>
+    </> : <section id="audience-insights"><Panel title="Audience Insights"><p>Spending details become available when your audience reaches {report.cohortMinimum} introduced users. Individual people and private purchases are never listed here.</p></Panel></section>}
+    <GrowthAttribution data={data} />
+  </>;
+}

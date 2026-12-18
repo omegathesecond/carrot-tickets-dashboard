@@ -60,6 +60,7 @@ export interface GrowthRequest {
   completionReference?: string;
 }
 export interface GrowthWalletData {
+  reportingTimeZone: string | null;
   policy: {
     key: string;
     startsAt: string;
@@ -91,7 +92,7 @@ export interface GrowthWalletData {
     guestSales: number;
     lastProcessedAt: string | null;
   };
-  months: Array<{ month: string; points: number; tickets: number }>;
+  months: Array<{ month: string; points: number; tickets: number }> | null;
   spendByCurrency: Array<{ currency: "SZL" | "ZAR"; cents: number }>;
   nextClearAt: string | null;
   catalogue: GrowthOffer[];
@@ -145,17 +146,23 @@ export interface GrowthWalletData {
   };
 }
 export interface GrowthActivityParams {
+  timeZone?: string;
+  source?: "users" | "tickets" | "accommodation" | "transport" | "experiences" | "services" | "bonuses" | "reversals" | "redeemed";
+  sort?: "newest" | "oldest" | "highest" | "lowest";
   page?: number;
   limit?: number;
   kind?: GrowthKind;
+  status?: string;
   asset?: GrowthAsset;
   search?: string;
   from?: string;
   to?: string;
 }
 export interface GrowthActivityEntry {
+  source: string;
   id: string;
   kind: GrowthKind;
+  status: "pending" | "cleared" | "reserved" | "redeemed" | "reversed" | "released";
   amount: number;
   asset: GrowthAsset;
   roles?: string[];
@@ -172,3 +179,20 @@ export interface GrowthActivityData {
   page: number;
   limit: number;
 }
+
+export interface GrowthAudienceReport {
+  currency: "SZL" | "ZAR";
+  timeZone: string;
+  asOf: string;
+  activeSince: string;
+  activeAudience: number;
+  introducedUsers: number;
+  newThisMonth: number;
+  newLastMonth: number;
+  cohortMinimum: number;
+  spendDetailVisible: boolean;
+  rewardAssets: Array<{asset: GrowthAsset; amount: number}>;
+  spending: Array<{month: string; currency: string; category: string; cents: number; count: number}> | null;
+}
+
+export interface GrowthReportingPreferences { currency: "SZL" | "ZAR"; timeZone: string }
