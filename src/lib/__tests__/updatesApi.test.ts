@@ -46,19 +46,19 @@ function jsonResponse(body: unknown, ok = true, status = 200): Response {
 }
 
 describe('apiClient.updates.init', () => {
-  it('POSTs to /tickets/updates and returns indexed uploads', async () => {
+  it('POSTs to /tickets/updates and returns the current uploads array', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ data: { updateId: 'upd_1', uploads: [{ index: 0, uploadUrl: 'https://r2.example.com/signed-put' }] } })
+      jsonResponse({ data: { updateId: 'upd_1', uploads: [{index: 0, uploadUrl: 'https://r2.example.com/signed-put'}] } })
     );
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await apiClient.updates.init({
       kind: 'image',
       caption: 'Doors open at 7pm!',
-      items: [{ ext: 'jpg', contentType: 'image/jpeg' }],
+      items: [{ext: 'jpg', contentType: 'image/jpeg', crop: {left: 10, top: 5, width: 40, height: 40}}],
     });
 
-    expect(result).toEqual({ updateId: 'upd_1', uploads: [{ index: 0, uploadUrl: 'https://r2.example.com/signed-put' }] });
+    expect(result).toEqual({ updateId: 'upd_1', uploads: [{index: 0, uploadUrl: 'https://r2.example.com/signed-put'}] });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, opts] = fetchMock.mock.calls[0];
@@ -67,7 +67,7 @@ describe('apiClient.updates.init', () => {
     expect(JSON.parse(opts.body)).toEqual({
       kind: 'image',
       caption: 'Doors open at 7pm!',
-      items: [{ ext: 'jpg', contentType: 'image/jpeg' }],
+      items: [{ext: 'jpg', contentType: 'image/jpeg', crop: {left: 10, top: 5, width: 40, height: 40}}],
     });
   });
 });

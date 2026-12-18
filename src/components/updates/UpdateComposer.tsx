@@ -1,3 +1,4 @@
+import { imageUploadSource } from '@/lib/image';
 import { validateVideoDuration } from '@/lib/videoDuration';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -32,12 +33,18 @@ async function pollUntilReady(updateId: string): Promise<void> {
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
     await sleep(POLL_INTERVAL_MS);
     const { media } = await apiClient.updates.getPublic(updateId);
-    if (media.length === 1 && media[0].status === 'ready') return;
-    if (media.some((item) => item.status === 'failed')) {
-      throw new Error(media.find((item) => item.status === 'failed')?.error || 'Video processing failed');
+    const item = singleMedia(media);
+    if (item.status === 'ready') return;
+    if (item.status === 'failed') {
+      throw new Error(item.error || 'Video processing failed');
     }
   }
   throw new Error('Video is still processing — check back later');
+}
+
+function singleMedia(media: Array<{status: string; error?: string}>) {
+  if (!Array.isArray(media) || media.length !== 1) throw new Error('The update returned invalid media. Please retry.');
+  return media[0]!;
 }
 
 interface ComposerState {
@@ -97,30 +104,30 @@ export function UpdateComposer() {
 
       if (kind === 'video') await validateVideoDuration(file);
 
-      const source = kind === 'image' ? imageUploadSource(file) : { original: file };
+      const source = imageUploadSource(file);
+      if (!(source.original instanceof File)) throw new Error('The original file is unavailable. Please choose it again.');
       const original = source.original;
-      const name = original instanceof File ? original.name : file.name;
-      const ext = (name.split('.').pop() || 'bin').toLowerCase();
+      const ext = original.name.split('.').pop()?.toLowerCase();
       const contentType = original.type;
+      if (!ext || !contentType) throw new Error('That file has no valid media type. Please choose another file.');
 
       const { updateId, uploads } = await apiClient.updates.init({
         kind,
         caption: caption.trim(),
         eventId: eventId === NO_EVENT_VALUE ? undefined : eventId,
-        items: [{ ext, contentType, ...('crop' in source && source.crop ? { crop: source.crop } : {}) }],
+        items: [{ext, contentType, ...(kind === 'image' && source.crop ? {crop: source.crop} : {})}],
       });
-
-      const upload = uploads?.find((item) => item.index === 0);
-      if (!upload?.uploadUrl || uploads.length !== 1) throw new Error('Upload URL was not returned');
-      await apiClient.updates.uploadToR2(upload.uploadUrl, original);
+      if (!Array.isArray(uploads) || uploads.length !== 1 || uploads[0]?.index !== 0 || !uploads[0].uploadUrl) {
+        throw new Error('The upload could not be prepared. Please retry.');
+      }
+      await apiClient.updates.uploadToR2(uploads[0].uploadUrl, original);
 
       const finalized = await apiClient.updates.finalize(updateId);
 
-      const media = finalized.media;
-      if (!Array.isArray(media) || media.length !== 1) throw new Error('Invalid media processing response');
-      if (media[0].status === 'failed') throw new Error(media[0].error || 'Media processing failed');
-      if (media[0].status !== 'ready') {
-        if (kind !== 'video') throw new Error('Image processing did not complete');
+      const media = singleMedia(finalized.media);
+      if (media.status === 'failed') throw new Error(media.error || 'Media processing failed');
+      if (kind === 'image' && media.status !== 'ready') throw new Error('The image is not ready. Please retry.');
+      if (kind === 'video' && media.status !== 'ready') {
         await pollUntilReady(updateId);
       }
     },

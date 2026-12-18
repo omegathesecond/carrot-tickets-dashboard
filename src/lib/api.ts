@@ -1,4 +1,4 @@
-import { appendImageUpload } from "./image";
+import { appendImageUpload, imageUploadSource, type ImageUploadCrop } from "./image";
 import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
@@ -2012,9 +2012,9 @@ export class ApiClient {
       kind: 'video' | 'image';
       caption: string;
       eventId?: string;
-      items: { ext: string; contentType: string; crop?: { left: number; top: number; width: number; height: number } }[];
-    }): Promise<{ updateId: string; uploads: { index: number; uploadUrl: string }[] }> =>
-      this.request<{ updateId: string; uploads: { index: number; uploadUrl: string }[] }>('/tickets/updates', {
+      items: Array<{ ext: string; contentType: string; crop?: ImageUploadCrop }>;
+    }): Promise<{ updateId: string; uploads: Array<{index: number; uploadUrl: string}> }> =>
+      this.request<{ updateId: string; uploads: Array<{index: number; uploadUrl: string}> }>('/tickets/updates', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
@@ -2022,11 +2022,12 @@ export class ApiClient {
     // Uploads the raw file bytes straight to the presigned R2 URL. This is a
     // BARE fetch — no Authorization/x-api-key headers, those would break the
     // signed URL — so it deliberately does not go through this.request().
-    uploadToR2: async (uploadUrl: string, file: Blob): Promise<void> => {
+    uploadToR2: async (uploadUrl: string, file: File): Promise<void> => {
+      const source = imageUploadSource(file).original;
       const response = await fetch(uploadUrl, {
         method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type },
+        body: source,
+        headers: { 'Content-Type': source.type },
       });
       if (!response.ok) {
         throw new Error(`Failed to upload media (HTTP ${response.status})`);
@@ -2036,16 +2037,16 @@ export class ApiClient {
     // Tells the api the R2 upload is complete. Images come back ready
     // immediately; videos come back with media.status === 'processing' while
     // the transcoder runs, and the caller polls getPublic until it settles.
-    finalize: async (updateId: string): Promise<{ media: { status: string; error?: string }[] }> =>
-      this.request<{ media: { status: string; error?: string }[] }>(
+    finalize: async (updateId: string): Promise<{ media: Array<{ status: string; error?: string }> }> =>
+      this.request<{ media: Array<{ status: string; error?: string }> }>(
         `/tickets/updates/${updateId}/finalize`,
         { method: 'POST' }
       ),
 
     // Public read (same endpoint buyers use) — polled after finalize for
     // videos until media.status is 'ready' or 'failed'.
-    getPublic: async (updateId: string): Promise<{ media: { status: string; error?: string }[] }> =>
-      this.request<{ media: { status: string; error?: string }[] }>(`/public/updates/${updateId}`),
+    getPublic: async (updateId: string): Promise<{ media: Array<{ status: string; error?: string }> }> =>
+      this.request<{ media: Array<{ status: string; error?: string }> }>(`/public/updates/${updateId}`),
   };
 
   // Transport (bus) endpoints — mirrors the events group's style. List
