@@ -18,7 +18,10 @@ it("shows real audience metrics and changes currency without mixing totals", asy
   await screen.findByRole("heading", {name: "Key Takeaways"});
   expect(screen.getByText(/2 active people \(40.0%\)/)).toBeTruthy();
   expect(screen.getByText(/Accommodation accounts for the largest share: 66.7%/)).toBeTruthy();
+  const activity = screen.getByText("Tickets Purchased").parentElement!;
+  expect(activity.textContent).toContain("3");
   fireEvent.change(screen.getByLabelText("Audience report currency"), {target: {value: "ZAR"}});
+  expect(activity.textContent).toContain("3");
   expect(screen.getByText(/Ticketing accounts for the largest share: 100.0%/)).toBeTruthy();
   expect(screen.getByText("Existing audience links")).toBeTruthy();
 });
