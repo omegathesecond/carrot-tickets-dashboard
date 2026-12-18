@@ -44,8 +44,8 @@ export function LiveAudience({ ownerId, data }: {ownerId: string; data: GrowthWa
   });
   const current = trend[11]!.spend;
   const previous = trend[10]!.spend;
-  const breakdown = categories.map(([key, name, Icon, color]) => ({name, color, icon: <Icon size={15} />, value: rows.filter(row => row.category === key).reduce((sum, row) => sum + row.cents, 0)})).filter(row => row.value > 0);
-  const largest = [...breakdown].sort((a, b) => b.value - a.value)[0];
+  const breakdown = categories.map(([key, name, Icon, color]) => ({name, color, icon: <Icon size={15} />, value: rows.filter(row => row.category === key).reduce((sum, row) => sum + row.cents, 0)}));
+  const largest = total > 0 ? [...breakdown].sort((a, b) => b.value - a.value)[0] : undefined;
   const newChange = report.newLastMonth > 0 ? `${((report.newThisMonth - report.newLastMonth) / report.newLastMonth * 100).toFixed(1)}% vs last month` : "No introductions last month to compare";
   return <>{header}<ReportingPreferences ownerId={ownerId} />
     <div className="gw-audience-stats">
@@ -58,7 +58,7 @@ export function LiveAudience({ ownerId, data }: {ownerId: string; data: GrowthWa
     {report.spendDetailVisible ? <>
       <label className="gw-audience-currency">Report currency <select aria-label="Audience report currency" value={currency} onChange={e => setSelectedCurrency(e.target.value as "SZL" | "ZAR")}><option value="SZL">SZL · Emalangeni</option><option value="ZAR">ZAR · Rand</option></select></label>
       <div className="gw-two-col">
-        <Panel title="Audience Spending Breakdown" eyebrow="Completed spending, net of refunds">{total > 0 ? <Breakdown audience data={breakdown} formatValue={amount} centerValue={amount(total)} caption={`${currency} total spend`} /> : <p className="gw-subtitle">No completed audience spending in {currency} yet.</p>}</Panel>
+        <Panel title="Audience Spending Breakdown" eyebrow="Completed spending, net of refunds"><Breakdown audience data={breakdown} formatValue={amount} centerValue={amount(total)} caption={`${currency} total spend`} />{total === 0 && <p className="gw-subtitle">No completed audience spending in {currency} yet.</p>}</Panel>
         <Panel title="Audience Spend Trend" eyebrow={report.timeZone} action={<select aria-label="Audience chart period" value={months} onChange={e => setMonths(Number(e.target.value))}><option value={3}>Last 3 months</option><option value={6}>Last 6 months</option><option value={12}>Last 12 months</option></select>}><TrendChart audience months={months} data={trend} formatValue={amount} label={`Monthly audience spending in ${currency}`} /></Panel>
       </div>
       <Panel title="Audience Activity" eyebrow="All currencies · completed paid activity, net of refunds"><div className="gw-four-stats">{([["ticketing", "Tickets Purchased", Ticket], ["accommodation", "Accommodation Bookings", BedDouble], ["transport", "Transport Bookings", Bus], ["experiences", "Experiences Booked", Sparkles]] as const).map(([category, label, icon]) => <Stat key={category} label={label} value={report.spending!.filter(row => row.category === category).reduce((sum, row) => sum + row.count, 0).toLocaleString()} detail="Since introduction" icon={icon} />)}</div></Panel>

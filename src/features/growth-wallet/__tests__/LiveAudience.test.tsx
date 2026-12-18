@@ -7,7 +7,7 @@ import { LiveAudience } from "../LiveAudience";
 import type { GrowthAudienceReport, GrowthWalletData } from "@/types/growthWallet";
 vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {audience: vi.fn(), getReportingPreferences: vi.fn(), saveReportingPreferences: vi.fn()}}}));
 vi.mock("../GrowthBenefits", () => ({GrowthAttribution: () => <div>Existing audience links</div>}));
-vi.mock("../WalletCharts", () => ({Breakdown: () => <div>Spending chart</div>, TrendChart: () => <div>Trend chart</div>}));
+vi.mock("../WalletCharts", () => ({Breakdown: ({ data }: {data: {name: string; value: number}[]}) => <div>Spending chart{data.map(row => <span key={row.name}>{row.name}: {row.value}</span>)}</div>, TrendChart: () => <div>Trend chart</div>}));
 afterEach(cleanup);
 beforeEach(() => vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: {currency: "SZL", timeZone: "Africa/Mbabane"}}));
 const report: GrowthAudienceReport = {currency: "SZL",timeZone: "Africa/Mbabane", asOf: "2026-12-18T12:00:00Z", activeSince: "2026-11-18T12:00:00Z", activeAudience: 2, introducedUsers: 5, newThisMonth: 3, newLastMonth: 2, cohortMinimum: 5, spendDetailVisible: true, rewardAssets: [{asset: "points", amount: 90}], spending: [{month: "2026-12", currency: "SZL", category: "ticketing", cents: 7500, count: 1}, {month: "2026-12", currency: "SZL", category: "accommodation", cents: 15000, count: 1}, {month: "2026-12", currency: "ZAR", category: "ticketing", cents: 20000, count: 2}]};
@@ -55,4 +55,15 @@ it("requires an explicit preference choice instead of inventing account settings
   expect((screen.getByLabelText("Reporting timezone") as HTMLSelectElement).value).toBe("");
   expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
   expect(screen.queryByText("Total Carrot Spend")).toBeNull();
+});
+
+it("keeps every spending category visible when there is no spend", async () => {
+  vi.mocked(apiClient.growthWallet.audience).mockResolvedValue({...report, spending: []});
+  open();
+  await screen.findByRole("heading", {name: "Key Takeaways"});
+  for (const name of ["Ticketing", "Accommodation", "Transport", "Experiences", "Restaurants", "Services", "Other"]) {
+    expect(screen.getByText(`${name}: 0`)).toBeTruthy();
+  }
+  expect(screen.queryByText(/accounts for the largest share/)).toBeNull();
+  expect(screen.getByText(/No completed audience spending in SZL yet/)).toBeTruthy();
 });

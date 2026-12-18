@@ -157,7 +157,7 @@ export function Breakdown({
               )}
             </div>
             <strong>{formatValue(d.value)}</strong>
-            <span>{Math.round((d.value / total) * 100)}%</span>
+            <span>{total > 0 ? Math.round((d.value / total) * 100) : 0}%</span>
           </div>
         ))}
       </div>

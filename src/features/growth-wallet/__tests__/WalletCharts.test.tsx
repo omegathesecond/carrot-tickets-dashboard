@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { TrendChart } from "../WalletCharts";
+import { Breakdown, TrendChart } from "../WalletCharts";
 import { formatMoney } from "@/lib/currency";
 vi.mock("recharts", () => {
   const box = ({children}: {children?: React.ReactNode}) => <div>{children}</div>;
@@ -11,4 +11,10 @@ afterEach(cleanup);
 it("formats the audience axis in currency units, matching tooltip values from cents", () => {
   render(<TrendChart audience months={6} data={[{month: "2026-12", spend: 15000}]} formatValue={cents => formatMoney(cents / 100, "SZL", {decimals: 2})} />);
   expect(screen.getByTestId("amount-axis").textContent).toBe(formatMoney(150, "SZL", {decimals: 2}));
+});
+
+it("shows zero percentages rather than NaN when the category total is zero", () => {
+  render(<Breakdown audience data={[{name: "Ticketing", value: 0, color: "orange"}, {name: "Other", value: 0, color: "gray"}]} />);
+  expect(screen.getAllByText("0%")).toHaveLength(2);
+  expect(document.body.textContent).not.toContain("NaN");
 });
