@@ -152,6 +152,7 @@ export interface GrowthActivityParams {
   page?: number;
   limit?: number;
   kind?: GrowthKind;
+  status?: string;
   asset?: GrowthAsset;
   search?: string;
   from?: string;
@@ -161,6 +162,7 @@ export interface GrowthActivityEntry {
   source: string;
   id: string;
   kind: GrowthKind;
+  status: "pending" | "cleared" | "reserved" | "redeemed" | "reversed" | "released";
   amount: number;
   asset: GrowthAsset;
   roles?: string[];
