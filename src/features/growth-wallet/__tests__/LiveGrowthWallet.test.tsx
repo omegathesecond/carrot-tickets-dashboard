@@ -355,9 +355,27 @@ it("keeps emergency deactivation available when ledger and admin reads fail", as
  vi.mocked(apiClient.growthWallet.dashboard).mockRejectedValue(new Error("Ledger reconciliation failed"));
  vi.mocked(apiClient.growthWallet.admin).mockImplementation((path?: string) => path ? Promise.resolve({active:false}) : Promise.reject(new Error("Admin overview unavailable")));
  open("overview",true);
+ fireEvent.mouseDown(await screen.findByRole("tab",{name:"Settings"}), {button: 0, ctrlKey: false});
  fireEvent.click(await screen.findByRole("button",{name:"Open admin controls"}));
  fireEvent.change(await screen.findByLabelText("Emergency deactivation reason"),{target:{value:"Emergency stop during ledger investigation"}});
  fireEvent.click(screen.getByRole("button",{name:"Deactivate Growth Wallet"}));
  expect(await screen.findByText("Deactivation saved.")).toBeTruthy();
  expect(apiClient.growthWallet.admin).toHaveBeenCalledWith("/activation",{active:false,reason:"Emergency stop during ledger investigation"});
+});
+
+it("places admin controls only in the super admin Settings tab", async () => {
+  open("overview", true);
+  expect(await screen.findByRole("tab", {name: "Settings"})).toBeTruthy();
+  expect(screen.queryByText("Super admin controls")).toBeNull();
+  fireEvent.mouseDown(screen.getByRole("tab", {name: "Settings"}), {button: 0, ctrlKey: false});
+  expect(screen.getAllByText("Super admin controls")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", {name: "Open admin controls"}));
+  expect(await screen.findByLabelText("Settlement event")).toBeTruthy();
+});
+it("does not expose Settings or admin controls to an ordinary organiser, including by URL", async () => {
+  open("settings");
+  expect(await screen.findByText("1,000 pts")).toBeTruthy();
+  expect(screen.queryByRole("tab", {name: "Settings"})).toBeNull();
+  expect(screen.queryByText("Super admin controls")).toBeNull();
+  expect(apiClient.growthWallet.admin).not.toHaveBeenCalled();
 });
