@@ -5,16 +5,13 @@ import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Panel } from "./WalletUI";
 import { rewardAmount } from "./rewardAmount";
-import type { GrowthKind, GrowthAsset, GrowthActivityParams } from "@/types/growthWallet";
+import type { GrowthAsset, GrowthActivityParams } from "@/types/growthWallet";
 
-const growthKinds: Record<GrowthKind, string> = {
-  award: "Pending", clear: "Cleared", reversal: "Reversed", reserve: "Reserved", release: "Released", fulfil: "Redeemed",
-};
 const sources = [["", "All"], ["users", "Users"], ["tickets", "Tickets"], ["accommodation", "Accommodation"], ["transport", "Transport"], ["experiences", "Experiences"], ["services", "Services"], ["bonuses", "Bonuses"], ["reversals", "Reversals"], ["redeemed", "Redeemed"]] as const;
 export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
   const [page, setPage] = useState(1);
   const [asset, setAsset] = useState<GrowthAsset | "">("");
-  const [kind, setKind] = useState<GrowthKind | "">("");
+  const [status, setStatus] = useState("");
   const [source, setSource] = useState<GrowthActivityParams["source"]>(undefined);
   const [sort, setSort] = useState<NonNullable<GrowthActivityParams["sort"]>>("newest");
   const [search, setSearch] = useState("");
@@ -23,7 +20,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const params = { page, asset: asset || undefined, limit: 10, kind: kind || undefined, source, sort, search, from: from || undefined, to: to || undefined, timeZone };
+  const params = { page, asset: asset || undefined, limit: 10, status: status || undefined, source, sort, search, from: from || undefined, to: to || undefined, timeZone };
   const invalidDates = Boolean(from && to && from > to);
   const query = useQuery({ queryKey: ["growth-wallet", ownerId, "activity", params], queryFn: () => apiClient.growthWallet.activity(params), enabled: !invalidDates, refetchInterval: 30000 });
   function change(action: () => void) { action(); setPage(1); }
@@ -33,12 +30,12 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
     catch (e) { setExportError(e instanceof Error ? e.message : "Earnings export failed"); }
     finally { setExporting(false); }
   }
-  const filtered = Boolean(source || kind || asset || search || from || to);
+  const filtered = Boolean(source || status || asset || search || from || to);
   return <Panel title="Earnings History" eyebrow={`Reward activity · ${timeZone}`} action={<Button variant="outline" disabled={exporting || invalidDates} onClick={download}><Download size={14} />{exporting ? "Exporting…" : "Export CSV"}</Button>}>
     <div className="gw-chips" aria-label="Filter earnings by source">{sources.map(([value, label]) => <button key={value} aria-pressed={(source || "") === value} onClick={() => change(() => setSource(value || undefined))}>{label}</button>)}</div>
     <div className="gw-ledger-tools">
       <label className="gw-search"><Search size={15} /><input aria-label="Search rewards ledger" placeholder="Search event, sale or note…" value={search} onChange={e => change(() => setSearch(e.target.value))} /></label>
-      <label>Status <select aria-label="Reward status" value={kind} onChange={e => change(() => setKind(e.target.value as GrowthKind | ""))}><option value="">All statuses</option>{Object.entries(growthKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>Status <select aria-label="Reward status" value={status} onChange={e => change(() => setStatus(e.target.value))}><option value="">All statuses</option>{["pending", "cleared", "reserved", "redeemed", "reversed", "released"].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label>
       <label>Reward asset <select aria-label="Ledger reward asset" value={asset} onChange={e => change(() => { setAsset(e.target.value as GrowthAsset | ""); if (!e.target.value && (sort === "highest" || sort === "lowest")) setSort("newest"); })}><option value="">All assets</option><option value="points">Carrot Points</option>{(["marketing", "cashless", "supplier", "ticket-fee"] as const).flatMap(b => (["SZL", "ZAR"] as const).map(c => <option key={`${b}:${c}`} value={`${b}:${c}`}>{b} · {c}</option>))}</select></label>
       <label>From <input aria-label="Ledger from date" type="date" value={from} onChange={e => change(() => setFrom(e.target.value))} /></label>
       <label>To <input aria-label="Ledger to date" type="date" value={to} onChange={e => change(() => setTo(e.target.value))} /></label>
@@ -51,7 +48,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
           <td><b>{e.eventName}</b><p>{e.note}</p></td>
           <td className="gw-source-name">{e.source.replaceAll("-", " ")}</td>
           <td className={e.kind === "reversal" ? "gw-negative" : "gw-positive"}>{e.kind === "reversal" ? "−" : ""}{rewardAmount(e.amount, e.asset)}</td>
-          <td><span className={`gw-status ${e.kind === "reversal" ? "gw-reversed" : e.kind === "reserve" || e.kind === "award" ? "gw-pending" : "gw-cleared"}`}>{growthKinds[e.kind]}</span></td>
+          <td><span className={`gw-status ${e.status === "reversed" ? "gw-reversed" : e.status === "reserved" || e.status === "pending" ? "gw-pending" : "gw-cleared"}`}>{e.status[0].toUpperCase() + e.status.slice(1)}</span></td>
           <td><details><summary>View details</summary><small>Reference: {e.id}</small>{e.saleRef && <small>Sale: {e.saleRef}</small>}{e.roles?.length ? <small>{e.roles.join(", ")}</small> : null}{e.postings.filter(p => p.account !== "programme").map(p => <small key={p.account}>{p.account}: {p.delta < 0 ? "−" : "+"}{rewardAmount(Math.abs(p.delta), e.asset)}</small>)}</details></td>
         </tr>)}</tbody></table></div>
         <div className="gw-pagination"><span>{query.data.total} entries · page {page} of {Math.max(1, Math.ceil(query.data.total / 10))}</span><div><Button variant="outline" size="icon" aria-label="Previous ledger page" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></Button><Button variant="outline" size="icon" aria-label="Next ledger page" disabled={page * 10 >= query.data.total} onClick={() => setPage(page + 1)}><ChevronRight size={15} /></Button></div></div>
