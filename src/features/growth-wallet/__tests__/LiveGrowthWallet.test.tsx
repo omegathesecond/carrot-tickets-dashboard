@@ -36,6 +36,8 @@ vi.mock("recharts", () => {
       "AreaChart",
       "Area",
       "BarChart",
+      "ComposedChart",
+      "Line",
       "Bar",
       "CartesianGrid",
       "XAxis",
@@ -48,6 +50,7 @@ vi.mock("recharts", () => {
   );
 });
 const snapshot: GrowthWalletData = {
+  reportingTimeZone: "Africa/Mbabane",
   policy: {
     key: "dev-paid-tickets-v1",
     startsAt: "2026-12-16T00:00:00Z",
@@ -378,4 +381,17 @@ it("does not expose Settings or admin controls to an ordinary organiser, includi
   expect(screen.queryByRole("tab", {name: "Settings"})).toBeNull();
   expect(screen.queryByText("Super admin controls")).toBeNull();
   expect(apiClient.growthWallet.admin).not.toHaveBeenCalled();
+});
+
+it("uses the same source, movement, sorting and local dates for history and CSV", async () => {
+  open("earnings");
+  await screen.findByRole("heading", {name: "Earnings History"});
+  fireEvent.click(screen.getByRole("button", {name: "Accommodation"}));
+  fireEvent.change(screen.getByRole("combobox", {name: "Reward status"}), {target: {value: "clear"}});
+  fireEvent.change(screen.getByRole("combobox", {name: "Sort earnings history"}), {target: {value: "oldest"}});
+  fireEvent.change(screen.getByLabelText("Ledger from date"), {target: {value: "2026-12-01"}});
+  await waitFor(() => expect(vi.mocked(apiClient.growthWallet.activity).mock.lastCall?.[0]).toMatchObject({source: "accommodation", kind: "clear", sort: "oldest", from: "2026-12-01", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}));
+  const listing = vi.mocked(apiClient.growthWallet.activity).mock.lastCall![0];
+  fireEvent.click(screen.getByRole("button", {name: "Export CSV"}));
+  await waitFor(() => expect(apiClient.growthWallet.export).toHaveBeenCalledWith(listing));
 });

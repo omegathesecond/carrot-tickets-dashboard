@@ -60,6 +60,7 @@ export interface GrowthRequest {
   completionReference?: string;
 }
 export interface GrowthWalletData {
+  reportingTimeZone: string;
   policy: {
     key: string;
     startsAt: string;
@@ -145,6 +146,9 @@ export interface GrowthWalletData {
   };
 }
 export interface GrowthActivityParams {
+  timeZone?: string;
+  source?: "users" | "tickets" | "accommodation" | "transport" | "experiences" | "services" | "bonuses" | "reversals" | "redeemed";
+  sort?: "newest" | "oldest" | "highest" | "lowest";
   page?: number;
   limit?: number;
   kind?: GrowthKind;
@@ -154,6 +158,7 @@ export interface GrowthActivityParams {
   to?: string;
 }
 export interface GrowthActivityEntry {
+  source: string;
   id: string;
   kind: GrowthKind;
   amount: number;

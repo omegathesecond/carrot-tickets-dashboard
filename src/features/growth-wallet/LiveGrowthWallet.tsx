@@ -39,6 +39,7 @@ import {
 } from "./GrowthBenefits";
 import { GrowthDevAdmin } from "./GrowthDevAdmin";
 import { rewardAmount } from "./rewardAmount";
+import { categoryIcons } from "./icons";
 import type {
   GrowthAsset,
   GrowthOffer,
@@ -249,7 +250,7 @@ export function LiveGrowthWallet({
       <Stat
         label="Pending points"
         value={points(data.balance.pending)}
-        detail={`${data.policy.holdSeconds}-second clearing hold`}
+        detail={`Clears within ${Math.ceil(data.policy.holdSeconds / 86400)} days`}
         icon={Hourglass}
       />
       <Stat
@@ -272,11 +273,23 @@ export function LiveGrowthWallet({
       />
     </div>
   );
-  const trend = data.months.map((m) => ({ month: m.month, rewards: m.points }));
+  // Fill calendar months in the same timezone used by the reporting API.
+  const local = new Intl.DateTimeFormat("en", { timeZone: data.reportingTimeZone, year: "numeric", month: "2-digit" }).formatToParts(new Date());
+  const year = Number(local.find(p => p.type === "year")!.value);
+  const monthIndex = Number(local.find(p => p.type === "month")!.value) - 1;
+  const trend = Array.from({ length: 12 }, (_, i) => {
+    const month = new Date(Date.UTC(year, monthIndex - 11 + i, 1)).toISOString().slice(0, 7);
+    return { month, rewards: data.months.find((m) => m.month === month)?.points ?? 0 };
+  });
+  const thisMonth = trend[11].rewards;
+  const lastMonth = trend[10].rewards;
+  const monthChange = lastMonth === 0
+    ? "No earnings last month to compare"
+    : `${((thisMonth - lastMonth) / lastMonth * 100).toFixed(1)}% vs last month`;
   const earned = (
     <Panel
-      title="Point rewards earned"
-      eyebrow="Net points by original sale month · UTC"
+      title="Earnings Trend"
+      eyebrow={`Net points by original activity month · ${data.reportingTimeZone}`}
       action={
         <select
           aria-label="Earnings chart period"
@@ -285,6 +298,7 @@ export function LiveGrowthWallet({
         >
           <option value={6}>Last 6 months</option>
           <option value={3}>Last 3 months</option>
+          <option value={12}>Last 12 months</option>
         </select>
       }
     >
@@ -305,7 +319,7 @@ export function LiveGrowthWallet({
   );
   const contribution = (
     <Panel
-      title="Your rewards by contribution"
+      title="Earnings by Source"
       eyebrow="Net point rewards by contribution"
     >
       {data.stats.netPoints > 0 ? (
@@ -313,6 +327,7 @@ export function LiveGrowthWallet({
           data={[
             {
               name: "Paid event tickets",
+              icon: <Ticket size={15} />,
               detail: "Snapshotted tier rate",
               value:
                 data.stats.netPoints -
@@ -323,12 +338,18 @@ export function LiveGrowthWallet({
             },
             ...data.contributionSources
               .filter((c) => c.asset === "points")
-              .map((c, i) => ({
-                name: c.category,
-                detail: "Verified contribution",
-                value: c.net,
-                color: ["#9c3ceb", "#ef4c91", "#f0c541"][i % 3],
-              })),
+              .map((c, i) => {
+                const labels: Record<string, [string, typeof Gift]> = {
+                  acquisition: ["Users introduced", Users], activation: ["Accepted invitations", Users], reactivation: ["Returning users", Users],
+                  ticket: ["Introduced users’ ticket purchases", Ticket], accommodation: ["Accommodation bookings", categoryIcons.Accommodation],
+                  transport: ["Transport bookings", categoryIcons.Transport], experience: ["Experiences and activities", categoryIcons.Experiences],
+                  supplier: ["Supplier referrals", categoryIcons.Suppliers], restaurant: ["Restaurant settlements", categoryIcons.Suppliers],
+                  "repeat-event": ["Repeat-event bonuses", categoryIcons.Bonuses], "level-benefit": ["Level bonuses", categoryIcons.Bonuses],
+                };
+                const entry = labels[c.category];
+                const Icon = entry ? entry[1] : Gift;
+                return { name: entry ? entry[0] : c.category, icon: <Icon size={15} />, detail: "Verified contribution", value: c.net, color: ["#9c3ceb", "#ef4c91", "#f0c541"][i % 3] };
+              }),
           ].filter((c) => c.value > 0)}
           formatValue={points}
           caption="Net point rewards"
@@ -580,34 +601,25 @@ export function LiveGrowthWallet({
             <GrowthAttribution data={data} />
           </TabsContent>
           <TabsContent value="earnings" className="gw-tab-content">
-            {headline}
-            <Panel title="Shared rewards by source">
-              <div className="gw-table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Source</th>
-                      <th>Gross reward</th>
-                      <th>Net after refunds</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.contributionSources.map((c) => (
-                      <tr key={`${c.category}:${c.asset}`}>
-                        <td>{c.category}</td>
-                        <td>{rewardAmount(c.gross, c.asset)}</td>
-                        <td>{rewardAmount(c.net, c.asset)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
-            <div className="gw-two-col">
-              {contribution}
-              {earned}
+            <div className="gw-earnings-stats">
+              <Stat primary label="This Month" value={points(thisMonth)} detail={monthChange} icon={Activity} />
+              <Stat label="Lifetime Rewards" value={points(data.stats.netPoints)} detail="Net points earned" icon={Gift} />
+              <Stat label="Pending Rewards" value={points(data.balance.pending)} detail={data.nextClearAt ? `Next clearing ${new Date(data.nextClearAt).toLocaleDateString()}` : `Clears within ${Math.ceil(data.policy.holdSeconds / 86400)} days`} icon={Hourglass} />
+              <Stat label="Available Balance" value={points(data.balance.available)} detail="Cleared points ready to redeem" icon={Wallet} />
             </div>
+            {data.stats.grossPoints > 0 && <div className="gw-two-col">{contribution}{earned}</div>}
+            {data.contributionSources.some((source) => source.asset !== "points" && source.gross > 0) && (
+              <Panel title="Other reward credits" eyebrow="Credits are kept separate by currency and purpose">
+                <div className="gw-table-scroll"><table><thead><tr><th>Source</th><th>Gross reward</th><th>Net after refunds</th></tr></thead><tbody>
+                  {data.contributionSources.filter((source) => source.asset !== "points" && source.gross > 0).map((source) => <tr key={`${source.category}:${source.asset}`}><td>{source.category}</td><td>{rewardAmount(source.gross, source.asset)}</td><td>{rewardAmount(source.net, source.asset)}</td></tr>)}
+                </tbody></table></div>
+              </Panel>
+            )}
             <LiveActivityLedger ownerId={ownerId} />
+            <details className="gw-earnings-rules">
+              <summary>How earnings work</summary>
+              <p>Qualifying activity earns points after verification. Pending rewards clear after the applicable hold. Refunds and cancellations reverse rewards. Redeeming reserves your balance until fulfilment; cancelled requests release it. The journal keeps each movement as a permanent record.</p>
+            </details>
           </TabsContent>
           <TabsContent value="rewards" className="gw-tab-content">
             {headline}

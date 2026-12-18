@@ -153,7 +153,7 @@ export class ApiClient {
   }
 
   growthWallet = {
-    dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
+    dashboard: () => this.request<GrowthWalletData>(`/tickets/growth-wallet?${new URLSearchParams({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}`),
     activity: (params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     sync: () => this.request<{ processed: number; failed: number }>('/tickets/growth-wallet/sync', { method: 'POST' }),
     reserve: (input: { offerId: string; eventId: string; amount: number; asset:GrowthAsset; requestKey: string }) => this.request('/tickets/growth-wallet/redemptions', { method: 'POST', body: JSON.stringify(input) }),
@@ -163,7 +163,7 @@ export class ApiClient {
     admin:<T>(path='',body?:unknown)=>this.request<T>(`/tickets/growth-wallet/admin${path}`,body===undefined?undefined:{method:'POST',body:JSON.stringify(body)}),
     fulfil:(vendorId:string,id:string,reference:string)=>this.request(`/tickets/growth-wallet/owners/${vendorId}/redemptions/${id}/fulfil`,{method:'POST',body:JSON.stringify({reference})}),
     cancel: (id: string) => this.request(`/tickets/growth-wallet/redemptions/${id}/cancel`, { method: 'POST' }),
-    export: (params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-dev-rewards-ledger.csv'),
+    export: (params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-earnings-history.csv'),
   };
 
   marketplace<T>(path: string, options?: RequestInit): Promise<T> {

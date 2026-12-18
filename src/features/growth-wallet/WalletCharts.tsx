@@ -1,7 +1,8 @@
 import {
   AreaChart,
   Area,
-  BarChart,
+  ComposedChart,
+  Line,
   Bar,
   CartesianGrid,
   XAxis,
@@ -13,7 +14,8 @@ import {
   Cell,
 } from 'recharts';
 import { money } from './format';
-type Slice = { name: string; value: number; color: string; detail?: string };
+import type { ReactNode } from 'react';
+type Slice = { name: string; value: number; color: string; detail?: string; icon?: ReactNode };
 type Trend = { month: string; rewards?: number; spend?: number };
 export function TrendChart({
   audience = false,
@@ -67,7 +69,7 @@ export function TrendChart({
             />
           </AreaChart>
         ) : (
-          <BarChart
+          <ComposedChart
             data={data.slice(-months)}
             margin={{ left: 0, right: 10, top: 14 }}
           >
@@ -88,7 +90,8 @@ export function TrendChart({
                 />
               ))}
             </Bar>
-          </BarChart>
+            <Line type="monotone" dataKey="rewards" name="Trend" stroke="#172554" strokeWidth={2} dot={{ r: 3 }} />
+          </ComposedChart>
         )}
       </ResponsiveContainer>
     </div>
@@ -148,7 +151,7 @@ export function Breakdown({
           <div key={d.name}>
             <i style={{ background: d.color }} />
             <div>
-              <b>{d.name}</b>
+              <b>{d.icon}{d.name}</b>
               {'detail' in d && typeof d.detail === 'string' && (
                 <small>{d.detail}</small>
               )}
