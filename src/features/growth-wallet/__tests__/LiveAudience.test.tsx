@@ -77,6 +77,7 @@ it("shows the complete zero-audience report even when spend details are private"
   await screen.findByRole("heading", {name: "Audience Spending Breakdown"});
   expect(screen.getByRole("heading", {name: "Audience Spend Trend"})).toBeTruthy();
   expect(screen.getByText("Tickets Purchased")).toBeTruthy();
+  expect(screen.getByText("0% vs last month")).toBeTruthy();
   expect(screen.getByText(/Your audience insights will appear when users join/)).toBeTruthy();
   for (const name of ["Ticketing", "Accommodation", "Transport", "Experiences", "Restaurants", "Services", "Other"]) expect(screen.getByText(`${name}: 0`)).toBeTruthy();
 });

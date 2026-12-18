@@ -50,7 +50,7 @@ export function LiveAudience({ ownerId, data }: {ownerId: string; data: GrowthWa
   const previous = trend[10]!.spend;
   const breakdown = categories.map(([key, name, Icon, color]) => ({name, color, icon: <Icon size={15} />, value: rows.filter(row => row.category === key).reduce((sum, row) => sum + row.cents, 0)}));
   const largest = total > 0 ? [...breakdown].sort((a, b) => b.value - a.value)[0] : undefined;
-  const newChange = report.newLastMonth > 0 ? `${((report.newThisMonth - report.newLastMonth) / report.newLastMonth * 100).toFixed(1)}% vs last month` : "No introductions last month to compare";
+  const newChange = report.newLastMonth > 0 ? `${((report.newThisMonth - report.newLastMonth) / report.newLastMonth * 100).toFixed(1)}% vs last month` : report.newThisMonth === 0 ? "0% vs last month" : "No introductions last month to compare";
   const emptyAudience = report.introducedUsers === 0;
   const visible = report.spendDetailVisible || emptyAudience;
   return <>{header}
