@@ -18,3 +18,12 @@ it("shows zero percentages rather than NaN when the category total is zero", () 
   expect(screen.getAllByText("0%")).toHaveLength(2);
   expect(document.body.textContent).not.toContain("NaN");
 });
+
+it("excludes overlapping introduced-user subtotals from the doughnut denominator", () => {
+  render(<Breakdown data={[{name: "Tickets", value: 60, color: "orange"}, {name: "Services", value: 40, color: "gray"}, {name: "Introduced spending", value: 50, color: "purple", subtotal: true}]} formatValue={n => `${n} pts`} />);
+  expect(screen.getByText("60%")).toBeTruthy();
+  expect(screen.getByText("40%")).toBeTruthy();
+  expect(screen.getByText("50%")).toBeTruthy();
+  expect(screen.getByText("100 pts")).toBeTruthy();
+  expect(screen.getByText("Introduced spending (subtotal)")).toBeTruthy();
+});

@@ -104,6 +104,7 @@ export interface GrowthWalletData {
     asset: GrowthAsset;
     gross: number;
     net: number;
+    introducedNet: number;
   }>;
   links: Array<{
     id: string;

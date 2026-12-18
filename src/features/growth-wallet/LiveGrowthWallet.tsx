@@ -318,10 +318,10 @@ export function LiveGrowthWallet({
   const pointSources = data.contributionSources.filter(row => row.asset === "points");
   const contributionDefinitions = [
     ["Ticket buyers introduced", ["acquisition"], Users],
-    ["Spending by introduced users", ["ticket"], Users],
+    ["Spending by introduced users", [], Users],
     ["Accommodation", ["accommodation"], categoryIcons.Accommodation],
     ["Transport", ["transport"], categoryIcons.Transport],
-    ["Event-ticket purchases", [], Ticket],
+    ["Event-ticket purchases", ["ticket"], Ticket],
     ["Experiences and activities", ["experience"], categoryIcons.Experiences],
     ["Supplier referrals", ["supplier"], categoryIcons.Suppliers],
     ["Repeat-event bonuses", ["repeat-event"], categoryIcons.Bonuses],
@@ -330,7 +330,20 @@ export function LiveGrowthWallet({
     ["Returning users", ["reactivation"], Users],
     ["Level bonuses", ["level-benefit"], Crown],
   ] as const;
-  const sourceRows = contributionDefinitions.map(([name, keys, Icon], index) => ({name, icon: <Icon size={15} />, value: name === "Event-ticket purchases" ? data.stats.netPoints - pointSources.reduce((sum, row) => sum + row.net, 0) : pointSources.filter(row => (keys as readonly string[]).includes(row.category)).reduce((sum, row) => sum + row.net, 0), color: ["#ff7518", "#9c3ceb", "#248dc1", "#ef4c91"][index % 4]})).filter((row, index) => index < 10 || row.value !== 0);
+  const directTicketPoints = data.stats.netPoints - pointSources.reduce((sum, row) => sum + row.net, 0);
+  const spendingCategories = new Set(["ticket", "accommodation", "transport", "experience", "supplier", "restaurant"]);
+  const introducedSpendPoints = pointSources.filter(row => spendingCategories.has(row.category)).reduce((sum, row) => sum + row.introducedNet, 0);
+  const sourceRows = contributionDefinitions.map(([name, keys, Icon], index) => {
+    const subtotal = name === "Spending by introduced users";
+    const categoryPoints = pointSources.filter(row => (keys as readonly string[]).includes(row.category)).reduce((sum, row) => sum + row.net, 0);
+    return {
+      name, icon: <Icon size={15} />,
+      value: subtotal ? introducedSpendPoints : categoryPoints + (name === "Event-ticket purchases" ? directTicketPoints : 0),
+      subtotal,
+      detail: subtotal ? "Included in the spending categories below" : undefined,
+      color: ["#ff7518", "#9c3ceb", "#248dc1", "#ef4c91"][index % 4],
+    };
+  }).filter((row, index) => index < 10 || row.value !== 0);
   const contribution = <Panel title="Earnings by Source" eyebrow="Net point rewards by contribution"><Breakdown data={sourceRows} formatValue={points} caption="Net point rewards" /></Panel>;
   const requests = (
     <Panel

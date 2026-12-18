@@ -415,7 +415,7 @@ it("keeps the complete zero-balance Earnings dashboard and history visible witho
   expect(screen.getByText("0% vs last month")).toBeTruthy();
   expect(screen.getByRole("heading", {name: "Earnings Trend"})).toBeTruthy();
   expect((screen.getByLabelText("Earnings chart period") as HTMLSelectElement).value).toBe("6");
-  for (const label of ["Ticket buyers introduced", "Spending by introduced users", "Accommodation", "Transport", "Event-ticket purchases", "Experiences and activities", "Supplier referrals", "Repeat-event bonuses", "Accepted invitations", "Verified service settlements"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+  for (const label of ["Ticket buyers introduced", "Spending by introduced users", "Accommodation", "Transport", "Event-ticket purchases", "Experiences and activities", "Supplier referrals", "Repeat-event bonuses", "Accepted invitations", "Verified service settlements"]) expect(screen.getAllByText(label, {exact: false}).length).toBeGreaterThan(0);
   expect(screen.getAllByText("0%").length).toBe(10);
   expect(await screen.findByRole("columnheader", {name: "Date"})).toBeTruthy();
   expect(screen.getByRole("columnheader", {name: "More actions"})).toBeTruthy();
@@ -429,4 +429,21 @@ it("surfaces an unavailable reporting period without inventing a monthly zero", 
   await screen.findByRole("heading", {name: "Earnings by Source"});
   expect(screen.getByRole("alert").textContent).toContain("reporting period is unavailable");
   expect(screen.getByText("This Month").closest(".gw-stat")?.textContent).toContain("Unavailable");
+});
+
+it("shows introduced spending as a subtotal and keeps all ticket rewards in their source category", async () => {
+  const data = structuredClone(snapshot);
+  data.stats.netPoints = 150;
+  data.contributionSources = [
+    {category: "ticket", asset: "points", gross: 40, net: 40, introducedNet: 10},
+    {category: "accommodation", asset: "points", gross: 30, net: 30, introducedNet: 20},
+    {category: "acquisition", asset: "points", gross: 10, net: 10, introducedNet: 10},
+  ];
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  open("earnings");
+  const subtotal = await screen.findByText("Spending by introduced users (subtotal)");
+  expect(subtotal.closest(".gw-legend > div")?.textContent).toContain("30 pts");
+  expect(screen.getByText("Event-ticket purchases").closest(".gw-legend > div")?.textContent).toContain("110 pts");
+  expect(screen.getByText("Event-ticket purchases").closest(".gw-legend > div")?.textContent).toContain("73%");
+  expect(screen.getByText("Included in the spending categories below")).toBeTruthy();
 });

@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { money } from './format';
 import type { ReactNode } from 'react';
-type Slice = { name: string; value: number; color: string; detail?: string; icon?: ReactNode };
+type Slice = { name: string; value: number; color: string; detail?: string; icon?: ReactNode; subtotal?: boolean };
 type Trend = { month: string; rewards?: number; spend?: number };
 export function TrendChart({
   audience = false,
@@ -110,7 +110,8 @@ export function Breakdown({
   centerValue?: string;
   caption?: string;
 }) {
-  const total = data.reduce((s, d) => s + d.value, 0);
+  const slices = data.filter(d => !d.subtotal);
+  const total = slices.reduce((s, d) => s + d.value, 0);
   return (
     <div className="gw-breakdown">
       <div
@@ -126,14 +127,14 @@ export function Breakdown({
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
-              data={data}
+              data={slices}
               dataKey="value"
               innerRadius="70%"
               outerRadius="95%"
               paddingAngle={3}
               stroke="none"
             >
-              {data.map((d) => (
+              {slices.map((d) => (
                 <Cell key={d.name} fill={d.color} />
               ))}
             </Pie>
@@ -152,7 +153,7 @@ export function Breakdown({
           <div key={d.name}>
             <i style={{ background: d.color }} />
             <div>
-              <b>{d.icon}{d.name}</b>
+              <b>{d.icon}{d.name}{d.subtotal && " (subtotal)"}</b>
               {'detail' in d && typeof d.detail === 'string' && (
                 <small>{d.detail}</small>
               )}
