@@ -28,7 +28,7 @@ export function LiveAudience({ ownerId, data }: {ownerId: string; data: GrowthWa
   if (insightsOpen) return <><Button variant="outline" onClick={() => setInsightsOpen(false)}>Back to My Audience</Button><GrowthAttribution data={data} /></>;
   if (preferenceQuery.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
   if (preferenceQuery.isError) return <>{header}<div role="alert" className="gw-error"><p>{preferenceQuery.error.message}</p><Button onClick={() => preferenceQuery.refetch()}>Retry</Button></div></>;
-  if (!preferences) return <>{header}<div role="alert" className="gw-error">Choose your reporting currency and timezone in Growth Wallet Settings to view your audience.</div></>;
+  if (!preferences) return <>{header}<div role="alert" className="gw-error">Reporting defaults are unavailable. Please check Settings.</div></>;
   if (query.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
   if (query.isError) return <>{header}<div role="alert" className="gw-error"><p>{query.error.message}</p><Button onClick={() => query.refetch()}>Retry audience</Button></div></>;
   const report = query.data;
