@@ -29,8 +29,6 @@ beforeEach(() => {
   vi.mocked(apiClient.updates.uploadToR2).mockReset().mockResolvedValue(undefined);
   vi.mocked(apiClient.updates.finalize).mockReset().mockResolvedValue({media: [{status: 'ready'}]});
   cropResize.mockReset();
-  fitResize.mockImplementation(async (file: File) => file);
-  imageUploadSource.mockImplementation((file: File) => ({ original: file }));
   cropResize.mockResolvedValue(new File(['c'], 'update.jpg', { type: 'image/jpeg' }));
   global.URL.createObjectURL = vi.fn(() => 'blob:preview');
   global.URL.revokeObjectURL = vi.fn();
@@ -75,27 +73,6 @@ describe('UpdateComposer', () => {
     expect(await screen.findByText('update.jpg')).toBeTruthy();
     expect(screen.queryByTestId('cropper')).toBeNull();
   });
-  it('sends original bytes and crop through create, upload and finalize', async () => {
-    const original = new File(['original'], 'source.png', { type: 'image/png' });
-    const preview = new File(['preview'], 'preview.jpg', { type: 'image/jpeg' });
-    const crop = { left: 3, top: 4, width: 100, height: 100 };
-    cropResize.mockResolvedValue(preview);
-    imageUploadSource.mockReturnValue({ original, crop });
-    vi.mocked(apiClient.updates.init).mockResolvedValue({ updateId: 'u1', uploads: [{ index: 0, uploadUrl: 'https://upload' }] });
-    vi.mocked(apiClient.updates.uploadToR2).mockResolvedValue();
-    vi.mocked(apiClient.updates.finalize).mockResolvedValue({ media: [{ status: 'ready' }] });
-    const { container } = renderComposer();
-    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [original] } });
-    fireEvent.click(await screen.findByRole('button', { name: /^crop$/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /use photo/i }));
-    await screen.findByText('preview.jpg');
-    fireEvent.change(screen.getByPlaceholderText(/what's happening/i), { target: { value: 'Hello' } });
-    fireEvent.click(screen.getByRole('button', { name: /post update/i }));
-    await waitFor(() => expect(apiClient.updates.finalize).toHaveBeenCalledWith('u1'));
-    expect(apiClient.updates.init).toHaveBeenCalledWith({ kind: 'image', caption: 'Hello', eventId: undefined, items: [{ ext: 'png', contentType: 'image/png', crop }] });
-    expect(apiClient.updates.uploadToR2).toHaveBeenCalledWith('https://upload', original);
-  });
-
 });
 
 it('sends the original bytes and explicit crop through the current array upload contract', async () => {
