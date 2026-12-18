@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Film, Image as ImageIcon, Upload } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { imageUploadSource } from '@/lib/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -31,9 +32,9 @@ async function pollUntilReady(updateId: string): Promise<void> {
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
     await sleep(POLL_INTERVAL_MS);
     const { media } = await apiClient.updates.getPublic(updateId);
-    if (media.status === 'ready') return;
-    if (media.status === 'failed') {
-      throw new Error(media.error || 'Video processing failed');
+    if (media.length === 1 && media[0].status === 'ready') return;
+    if (media.some((item) => item.status === 'failed')) {
+      throw new Error(media.find((item) => item.status === 'failed')?.error || 'Video processing failed');
     }
   }
   throw new Error('Video is still processing — check back later');
@@ -96,25 +97,30 @@ export function UpdateComposer() {
 
       if (kind === 'video') await validateVideoDuration(file);
 
-      const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
-      const contentType = file.type;
+      const source = kind === 'image' ? imageUploadSource(file) : { original: file };
+      const original = source.original;
+      const name = original instanceof File ? original.name : file.name;
+      const ext = (name.split('.').pop() || 'bin').toLowerCase();
+      const contentType = original.type;
 
-      const { updateId, uploadUrl } = await apiClient.updates.init({
+      const { updateId, uploads } = await apiClient.updates.init({
         kind,
         caption: caption.trim(),
         eventId: eventId === NO_EVENT_VALUE ? undefined : eventId,
-        ext,
-        contentType,
+        items: [{ ext, contentType, ...('crop' in source && source.crop ? { crop: source.crop } : {}) }],
       });
 
-      await apiClient.updates.uploadToR2(uploadUrl, file);
+      const upload = uploads?.find((item) => item.index === 0);
+      if (!upload?.uploadUrl || uploads.length !== 1) throw new Error('Upload URL was not returned');
+      await apiClient.updates.uploadToR2(upload.uploadUrl, original);
 
       const finalized = await apiClient.updates.finalize(updateId);
 
-      if (kind === 'video' && finalized.media.status !== 'ready') {
-        if (finalized.media.status === 'failed') {
-          throw new Error(finalized.media.error || 'Video processing failed');
-        }
+      const media = finalized.media;
+      if (!Array.isArray(media) || media.length !== 1) throw new Error('Invalid media processing response');
+      if (media[0].status === 'failed') throw new Error(media[0].error || 'Media processing failed');
+      if (media[0].status !== 'ready') {
+        if (kind !== 'video') throw new Error('Image processing did not complete');
         await pollUntilReady(updateId);
       }
     },
