@@ -6,7 +6,8 @@ import { EventRedemptions } from "../EventRedemptions";
 const adminRedemptions = vi.hoisted(() => vi.fn());
 const fulfil = vi.hoisted(() => vi.fn());
 const searchEvents = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {adminRedemptions, fulfil, searchEvents}}}));
+const adminEarnings = vi.hoisted(() => vi.fn().mockResolvedValue({balances: []}));
+vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {adminRedemptions, fulfil, searchEvents, adminEarnings}}}));
 afterEach(cleanup);
 it("shows only event requests and reports the organizer-wide balance limitation", async () => {
   adminRedemptions.mockResolvedValue({timeZone: "Africa/Mbabane", availableBalance: null, requests: [], total: 0, page: 1, limit: 10, totals: []});

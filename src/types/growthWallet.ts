@@ -225,7 +225,7 @@ export interface GrowthEventRedemptions {
 
 export interface GrowthEventSummary {
   timeZone: string;
-  availableBalance: null;
+  balances: Array<{asset: GrowthAsset; pending: number; available: number; reserved: number; redeemed: number; debt: number}> | null;
   totals: Array<{asset: GrowthAsset; gross: number; net: number; pending: number; reversed: number; thisMonth: number}>;
   sources: Array<{category: string; asset: GrowthAsset; net: number}>;
   months: Array<{month: string; asset: GrowthAsset; net: number}>;
