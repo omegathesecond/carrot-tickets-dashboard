@@ -149,7 +149,8 @@ export function TicketSalesPage() {
         eventName: selectedEvent?.name || '',
         // startTime is the authoritative instant; eventDate is a date-only
         // marker at midnight UTC, so a clock read off it prints 2:00 AM.
-        eventDate: selectedEvent?.startTime || selectedEvent?.eventDate,
+        eventDate: selectedEvent?.startTime,
+        eventEndTime: selectedEvent?.endTime,
         venue: selectedEvent?.venue,
         // A basket has several tiers; name them all rather than just one.
         ticketTypeName: cartLines.map((l) => `${l.quantity} × ${l.tier.name}`).join(', '),

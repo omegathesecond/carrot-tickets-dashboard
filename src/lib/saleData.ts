@@ -9,6 +9,7 @@ export interface SaleData {
   saleId: string;
   eventName: string;
   eventDate?: string;
+  eventEndTime?: string;
   venue?: string;
   ticketTypeName: string;
   // Price per ticket. Only meaningful when every ticket in the sale is the

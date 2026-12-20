@@ -218,7 +218,8 @@ export function ResellerPosPage() {
           const sale: SaleData = {
             saleId: response.saleId,
             eventName: selectedEvent?.name ?? eventId,
-            eventDate: selectedEvent?.date,
+            eventDate: selectedEvent?.startTime,
+            eventEndTime: selectedEvent?.endTime,
             venue: selectedEvent?.venue,
             ticketTypeName: selectedTicketType?.name ?? ticketTypeId,
             unitPrice: tierPrice,
@@ -277,7 +278,8 @@ export function ResellerPosPage() {
               const sale: SaleData = {
                 saleId: result.saleId ?? '',
                 eventName: selectedEvent?.name ?? eventId,
-                eventDate: selectedEvent?.date,
+                eventDate: selectedEvent?.startTime,
+            eventEndTime: selectedEvent?.endTime,
                 venue: selectedEvent?.venue,
                 ticketTypeName: selectedTicketType?.name ?? ticketTypeId,
                 unitPrice: tierPrice,

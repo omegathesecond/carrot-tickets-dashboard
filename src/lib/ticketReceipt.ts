@@ -17,14 +17,17 @@ function esc(value: string | number | undefined | null): string {
     .replace(/"/g, '&quot;');
 }
 
-function formatDateTime(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-GB', {
-    weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
+function formatDateTime(start?: string, end?: string): string {
+  if (!start || !end) return 'Event date and time unavailable';
+  const first = new Date(start);
+  const last = new Date(end);
+  if (Number.isNaN(first.getTime()) || Number.isNaN(last.getTime())) return 'Event date and time unavailable';
+  const zone = 'Africa/Mbabane';
+  const date = (d: Date) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: zone }).format(d);
+  const time = (d: Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone }).format(d);
+  const firstDate = date(first);
+  const lastDate = date(last);
+  return `${firstDate} · ${time(first)} - ${firstDate === lastDate ? '' : `${lastDate} · `}${time(last)}`;
 }
 
 // Short, human-readable reference from the Mongo sale id (last 6 chars, upper).
@@ -101,7 +104,7 @@ export function buildTicketReceiptHtml(
   ${logoHtml}
   <div class="brand">${esc(BRAND_NAME)}</div>
   <div class="event">${esc(sale.eventName)}</div>
-  ${sale.eventDate ? `<div class="muted">${esc(formatDateTime(sale.eventDate))}</div>` : ''}
+  ${sale.eventDate ? `<div class="muted">${esc(formatDateTime(sale.eventDate, sale.eventEndTime))}</div>` : ''}
   ${sale.venue ? `<div class="muted">${esc(sale.venue)}</div>` : ''}
 
   <div class="rule"></div>
@@ -161,7 +164,7 @@ export function buildSingleTicketHtml(
     ? `<img src="${esc(logoDataUrl)}" alt="${esc(BRAND_NAME)}" style="display:block;margin:0 auto 4px;width:120px;height:120px;object-fit:contain;" />`
     : '';
   const dateLine = sale.eventDate
-    ? `<div style="text-align:center;font-size:20px;margin-top:2px;">${esc(formatDateTime(sale.eventDate))}</div>`
+    ? `<div style="text-align:center;font-size:20px;margin-top:2px;">${esc(formatDateTime(sale.eventDate, sale.eventEndTime))}</div>`
     : '';
   const venueLine = sale.venue
     ? `<div style="text-align:center;font-size:20px;">${esc(sale.venue)}</div>`

@@ -32,6 +32,8 @@ export interface ResellerEvent {
   name: string;
   venue?: string;
   date?: string;
+  startTime?: string;
+  endTime?: string;
   thumbnailUrl?: string;
   currency?: 'SZL' | 'ZAR';
 }
@@ -191,6 +193,8 @@ export const resellerApi = {
       name: ev.name,
       venue: ev.venue,
       date: ev.date ?? ev.eventDate,
+      startTime: ev.startTime,
+      endTime: ev.endTime,
       thumbnailUrl: ev.thumbnailUrl ?? ev.posterUrl,
       currency: ev.currency ?? 'SZL',
     }));

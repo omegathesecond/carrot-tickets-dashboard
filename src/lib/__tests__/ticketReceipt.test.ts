@@ -49,3 +49,10 @@ it('uses the event currency symbol on the total', () => {
   const html = buildTicketReceiptHtml({ ...base, currency: 'ZAR' }, tickets, null);
   expect(html).toContain('R 300');
 });
+
+it('prints both event-local dates for a multi-day event', () => {
+  const html = buildTicketReceiptHtml({ ...base, eventDate: '2026-08-15T21:30:00Z', eventEndTime: '2026-08-16T01:00:00Z' }, tickets, null);
+  expect(html).toContain('Sat, 15 Aug 2026 · 23:30 - Sun, 16 Aug 2026 · 03:00');
+  expect(html).toContain('T1');
+  expect(html).toContain('data:image/png;base64,AAA');
+});
