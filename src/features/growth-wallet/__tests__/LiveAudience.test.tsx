@@ -78,7 +78,7 @@ it("shows the complete zero-audience report even when spend details are private"
   expect(screen.getByRole("heading", {name: "Audience Spend Trend"})).toBeTruthy();
   expect(screen.getByText("Tickets Purchased")).toBeTruthy();
   expect(screen.getByText("0% vs last month")).toBeTruthy();
-  expect(screen.getByText(/Your audience insights will appear when users join/)).toBeTruthy();
+  expect(screen.getByText(/Audience insights will appear when people join/)).toBeTruthy();
   for (const name of ["Ticketing", "Accommodation", "Transport", "Experiences", "Restaurants", "Services", "Other"]) expect(screen.getByText(`${name}: 0`)).toBeTruthy();
 });
 
@@ -95,4 +95,12 @@ it("loads only the selected event audience and does not expose organizer-wide at
   expect(screen.getByText("Summer link")).toBeTruthy();
   expect(screen.getAllByText("Private cohort").length).toBeGreaterThan(0);
   expect(screen.getByText(/originator: 2 reward contributions/)).toBeTruthy();
+});
+it("shows deduplicated All Events audience separately from introductions", async () => {
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 8, introducedUsers: 5, activeAudience: 2, attribution: {roles: [], links: [], page: 1, hasMore: false}});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin /></QueryClientProvider>);
+  await screen.findByText("Combined Audience");
+  expect(screen.getByText(/2 active people \(25.0%\)/)).toBeTruthy();
+  expect(screen.getByText(/Guest purchases without an identifiable buyer are excluded/)).toBeTruthy();
+  expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith(undefined, 1);
 });
