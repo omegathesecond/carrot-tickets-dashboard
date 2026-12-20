@@ -210,3 +210,13 @@ export interface GrowthSearchEvent {
   status: string;
   currency: string;
 }
+
+export interface GrowthEventRedemptions {
+  timeZone: string;
+  availableBalance: null;
+  requests: Array<{id: string; offerName: string; asset: GrowthAsset; amount: number; status: "reserved" | "fulfilled" | "cancelled"; createdAt: string; completedAt?: string; completionReference?: string}>;
+  total: number;
+  page: number;
+  limit: number;
+  totals: Array<{status: string; asset: GrowthAsset; count: number; amount: number}>;
+}
