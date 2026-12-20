@@ -158,7 +158,7 @@ export class ApiClient {
     getReportingPreferences: () => this.request<{preferences: GrowthReportingPreferences | null}>('/tickets/growth-wallet/reporting-preferences'),
     saveReportingPreferences: (preferences: GrowthReportingPreferences) => this.request<{preferences: GrowthReportingPreferences}>('/tickets/growth-wallet/reporting-preferences', {method: 'PATCH', body: JSON.stringify(preferences)}),
     audience: () => this.request<GrowthAudienceReport>('/tickets/growth-wallet/audience'),
-    eventSummary: (eventId: string, params: {from?: string; to?: string}) => this.request<GrowthEventSummary>(`/tickets/growth-wallet/admin/events/${encodeURIComponent(eventId)}/summary?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
+    adminEarnings: (eventId: string | undefined, params: {from?: string; to?: string}) => this.request<GrowthEventSummary>(`/tickets/growth-wallet/admin/earnings?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     adminRedemptions: (eventId: string | undefined, params: {page: number; status?: string; from?: string; to?: string}) => this.request<GrowthEventRedemptions>(`/tickets/growth-wallet/admin/redemptions?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     adminAudience: (eventId?: string) => this.request<GrowthAudienceReport>(`/tickets/growth-wallet/admin/audience?${new URLSearchParams(eventId ? {eventId} : {})}`),
     dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),

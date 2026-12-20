@@ -35,7 +35,7 @@ export function AdminGrowthWallet({adminId}: {adminId: string}) {
     <header className="gw-heading"><div><p className="gw-eyebrow">Super Admin</p><h1>Growth Wallet</h1></div></header>
     <GrowthEventSelector selected={event} onSelect={selectEvent} />
     <Tabs value={tab} onValueChange={navigate}><div className="gw-tabs-scroll"><TabsList className="gw-tabs">{tabs.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}<TabsTrigger value="settings">Settings</TabsTrigger></TabsList></div>
-      <TabsContent value="earnings" className="gw-tab-content">{event ? <EventEarnings key={event._id} adminId={adminId} eventId={event._id} /> : <p role="alert">All Events earnings reporting is unavailable.</p>}</TabsContent>
+      <TabsContent value="earnings" className="gw-tab-content"><EventEarnings key={event?._id ?? "all"} adminId={adminId} eventId={event?._id} /></TabsContent>
       <TabsContent value="audience" className="gw-tab-content"><LiveAudience key={event?._id ?? "all"} ownerId={adminId} admin eventId={event?._id} /></TabsContent>
       <TabsContent value="redeem" className="gw-tab-content"><EventRedemptions key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
       <TabsContent value="levels" className="gw-tab-content"><AdminLevels key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
