@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AdminGrowthWallet } from "../AdminGrowthWallet";
 const event = { _id: "event-1", name: "Concert", vendorId: { _id: "vendor-1", businessName: "Organizer" }, eventDate: "2026-01-01", venue: "Hall", status: "completed", currency: "SZL" };
 vi.mock("../GrowthEventSelector", () => ({GrowthEventSelector: ({selected, onSelect}: {selected: typeof event | null; onSelect: (value: typeof event | null) => void}) => <div><span>{selected?.name ?? "All Events"}</span><button onClick={() => onSelect(event)}>Select event</button><button onClick={() => onSelect(null)}>Reset to All Events</button></div>}));
-vi.mock("../LiveActivityLedger", () => ({LiveActivityLedger: ({eventId}: {eventId: string}) => <p>Ledger for {eventId}</p>}));
+vi.mock("../EventEarnings", () => ({EventEarnings: ({eventId}: {eventId: string}) => <p>Ledger for {eventId}</p>}));
 vi.mock("../LiveAudience", () => ({LiveAudience: ({eventId}: {eventId: string}) => <p>Audience for {eventId}</p>}));
 vi.mock("../EventRedemptions", () => ({EventRedemptions: ({eventId}: {eventId: string}) => <p>Redemptions for {eventId}</p>}));
 vi.mock("../GrowthDevAdmin", () => ({GrowthDevAdmin: () => <p>Programme controls</p>}));

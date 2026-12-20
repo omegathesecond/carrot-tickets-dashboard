@@ -1,5 +1,5 @@
 import { useReportingPreferences } from "./useReportingPreferences";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 import { apiClient } from "@/lib/api";
@@ -9,15 +9,18 @@ import { rewardAmount } from "./rewardAmount";
 import type { GrowthAsset, GrowthActivityParams } from "@/types/growthWallet";
 
 const sources = [["", "All"], ["users", "Users"], ["tickets", "Tickets"], ["accommodation", "Accommodation"], ["transport", "Transport"], ["experiences", "Experiences"], ["services", "Services"], ["bonuses", "Bonuses"], ["reversals", "Reversals"], ["redeemed", "Redeemed"]] as const;
-export function LiveActivityLedger({ ownerId, eventId }: { ownerId: string; eventId?: string }) {
+export function LiveActivityLedger({ ownerId, eventId, dateRange }: { ownerId: string; eventId?: string; dateRange?: {from: string; to: string} }) {
   const [page, setPage] = useState(1);
   const [asset, setAsset] = useState<GrowthAsset | "">("");
   const [status, setStatus] = useState("");
   const [source, setSource] = useState<GrowthActivityParams["source"]>(undefined);
   const [sort, setSort] = useState<NonNullable<GrowthActivityParams["sort"]>>("newest");
   const [search, setSearch] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [localFrom, setFrom] = useState("");
+  const [localTo, setTo] = useState("");
+  const from = dateRange?.from ?? localFrom;
+  const to = dateRange?.to ?? localTo;
+  useEffect(() => setPage(1), [eventId, from, to]);
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
   const preferences = useReportingPreferences(ownerId, !eventId).data?.preferences;
@@ -41,8 +44,8 @@ export function LiveActivityLedger({ ownerId, eventId }: { ownerId: string; even
       <label className="gw-search"><Search size={15} /><input aria-label="Search rewards ledger" placeholder="Search event, sale or note…" value={search} onChange={e => change(() => setSearch(e.target.value))} /></label>
       <label>Status <select aria-label="Reward status" value={status} onChange={e => change(() => setStatus(e.target.value))}><option value="">All statuses</option>{["pending", "cleared", "reserved", "redeemed", "reversed", "released"].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label>
       <label>Reward asset <select aria-label="Ledger reward asset" value={asset} onChange={e => change(() => { setAsset(e.target.value as GrowthAsset | ""); if (!e.target.value && (sort === "highest" || sort === "lowest")) setSort("newest"); })}><option value="">All assets</option><option value="points">Carrot Points</option>{(["marketing", "cashless", "supplier", "ticket-fee"] as const).flatMap(b => (["SZL", "ZAR"] as const).map(c => <option key={`${b}:${c}`} value={`${b}:${c}`}>{b} · {c}</option>))}</select></label>
-      <label>From <input aria-label="Ledger from date" type="date" value={from} onChange={e => change(() => setFrom(e.target.value))} /></label>
-      <label>To <input aria-label="Ledger to date" type="date" value={to} onChange={e => change(() => setTo(e.target.value))} /></label>
+      {!dateRange && <label>From <input aria-label="Ledger from date" type="date" value={from} onChange={e => change(() => setFrom(e.target.value))} /></label>}
+      {!dateRange && <label>To <input aria-label="Ledger to date" type="date" value={to} onChange={e => change(() => setTo(e.target.value))} /></label>}
       <label>Sort <select aria-label="Sort earnings history" value={sort} onChange={e => change(() => setSort(e.target.value as typeof sort))}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest" disabled={!asset}>Highest reward first</option><option value="lowest" disabled={!asset}>Lowest reward first</option></select></label>
     </div>
     {invalidDates ? <p role="alert">The start date must be on or before the end date.</p> : query.isError ? <div role="alert" className="gw-error"><p>{query.error.message}</p><Button variant="outline" onClick={() => query.refetch()}>Retry ledger</Button></div> : query.isPending ? <p role="status">Loading earnings history…</p> : <>

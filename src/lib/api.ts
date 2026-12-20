@@ -1,5 +1,5 @@
 import { appendImageUpload, imageUploadSource, type ImageUploadCrop } from "./image";
-import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset, GrowthSearchEvent, GrowthEventRedemptions } from '@/types/growthWallet';
+import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset, GrowthSearchEvent, GrowthEventRedemptions, GrowthEventSummary } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
@@ -158,6 +158,7 @@ export class ApiClient {
     getReportingPreferences: () => this.request<{preferences: GrowthReportingPreferences | null}>('/tickets/growth-wallet/reporting-preferences'),
     saveReportingPreferences: (preferences: GrowthReportingPreferences) => this.request<{preferences: GrowthReportingPreferences}>('/tickets/growth-wallet/reporting-preferences', {method: 'PATCH', body: JSON.stringify(preferences)}),
     audience: () => this.request<GrowthAudienceReport>('/tickets/growth-wallet/audience'),
+    eventSummary: (eventId: string, params: {from?: string; to?: string}) => this.request<GrowthEventSummary>(`/tickets/growth-wallet/admin/events/${encodeURIComponent(eventId)}/summary?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     eventRedemptions: (eventId: string, params: {page: number; status?: string; from?: string; to?: string}) => this.request<GrowthEventRedemptions>(`/tickets/growth-wallet/admin/events/${encodeURIComponent(eventId)}/redemptions?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     eventAudience: (eventId: string) => this.request<GrowthAudienceReport>(`/tickets/growth-wallet/admin/events/${encodeURIComponent(eventId)}/audience`),
     dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
