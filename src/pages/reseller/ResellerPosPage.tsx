@@ -279,7 +279,7 @@ export function ResellerPosPage() {
                 saleId: result.saleId ?? '',
                 eventName: selectedEvent?.name ?? eventId,
                 eventDate: selectedEvent?.startTime,
-            eventEndTime: selectedEvent?.endTime,
+                eventEndTime: selectedEvent?.endTime,
                 venue: selectedEvent?.venue,
                 ticketTypeName: selectedTicketType?.name ?? ticketTypeId,
                 unitPrice: tierPrice,
