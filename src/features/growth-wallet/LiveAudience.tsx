@@ -16,19 +16,19 @@ const categories = [
   ["transport", "Transport", Bus, "#248dc1"], ["experiences", "Experiences", Sparkles, "#ef4c91"],
   ["restaurants", "Restaurants", Utensils, "#d89a13"], ["services", "Services", Layers, "#26836a"], ["other", "Other", Circle, "#68738a"],
 ] as const;
-export function LiveAudience({ ownerId, data, eventId }: {ownerId: string; data?: GrowthWalletData; eventId?: string}) {
-  const preferenceQuery = useReportingPreferences(ownerId, !eventId);
+export function LiveAudience({ ownerId, data, eventId, admin = false }: {ownerId: string; data?: GrowthWalletData; eventId?: string; admin?: boolean}) {
+  const preferenceQuery = useReportingPreferences(ownerId, !admin);
   const preferences = preferenceQuery.data?.preferences;
   const [selectedCurrency, setSelectedCurrency] = useState<"SZL" | "ZAR" | null>(null);
   useEffect(() => setSelectedCurrency(null), [preferences?.currency]);
   const [months, setMonths] = useState(6);
   const [insightsOpen, setInsightsOpen] = useState(false);
-  const query = useQuery({queryKey: ["growth-wallet", ownerId, "audience", preferences?.timeZone, preferences?.currency, eventId], queryFn: () => eventId ? apiClient.growthWallet.eventAudience(eventId) : apiClient.growthWallet.audience(), enabled: Boolean(eventId || preferences), retry: 1, refetchInterval: 30000});
-  const header = <div className="gw-section-heading"><div><h2>My Carrot Audience</h2><p>{eventId ? "People introduced through this event and their qualifying activity for it." : "The people you’ve brought to Carrot and the value they continue to generate."}</p></div>{!eventId && data && <Button onClick={() => setInsightsOpen(true)}><BarChart3 size={16} /> View Audience Insights</Button>}</div>;
-  if (insightsOpen && data && !eventId) return <><Button variant="outline" onClick={() => setInsightsOpen(false)}>Back to My Audience</Button><GrowthAttribution data={data} /></>;
-  if (!eventId && preferenceQuery.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
-  if (!eventId && preferenceQuery.isError) return <>{header}<div role="alert" className="gw-error"><p>{preferenceQuery.error.message}</p><Button onClick={() => preferenceQuery.refetch()}>Retry</Button></div></>;
-  if (!eventId && !preferences) return <>{header}<div role="alert" className="gw-error">Reporting defaults are unavailable. Please check Settings.</div></>;
+  const query = useQuery({queryKey: ["growth-wallet", ownerId, "audience", preferences?.timeZone, preferences?.currency, admin, eventId], queryFn: () => admin ? apiClient.growthWallet.adminAudience(eventId) : apiClient.growthWallet.audience(), enabled: Boolean(admin || preferences), retry: 1, refetchInterval: 30000});
+  const header = <div className="gw-section-heading"><div><h2>My Carrot Audience</h2><p>{admin ? (eventId ? "People introduced through this event and their qualifying activity for it." : "Attributed audiences across organizers and their qualifying activity.") : "The people you’ve brought to Carrot and the value they continue to generate."}</p></div>{!admin && data && <Button onClick={() => setInsightsOpen(true)}><BarChart3 size={16} /> View Audience Insights</Button>}</div>;
+  if (insightsOpen && data && !admin) return <><Button variant="outline" onClick={() => setInsightsOpen(false)}>Back to My Audience</Button><GrowthAttribution data={data} /></>;
+  if (!admin && preferenceQuery.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
+  if (!admin && preferenceQuery.isError) return <>{header}<div role="alert" className="gw-error"><p>{preferenceQuery.error.message}</p><Button onClick={() => preferenceQuery.refetch()}>Retry</Button></div></>;
+  if (!admin && !preferences) return <>{header}<div role="alert" className="gw-error">Reporting defaults are unavailable. Please check Settings.</div></>;
   if (query.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
   if (query.isError) return <>{header}<div role="alert" className="gw-error"><p>{query.error.message}</p><Button onClick={() => query.refetch()}>Retry audience</Button></div></>;
   const report = query.data;

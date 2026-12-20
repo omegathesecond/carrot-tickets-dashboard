@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api";
 import { LiveAudience } from "../LiveAudience";
 import type { GrowthAudienceReport, GrowthWalletData } from "@/types/growthWallet";
-vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {audience: vi.fn(), eventAudience: vi.fn(), getReportingPreferences: vi.fn(), saveReportingPreferences: vi.fn()}}}));
+vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {audience: vi.fn(), adminAudience: vi.fn(), getReportingPreferences: vi.fn(), saveReportingPreferences: vi.fn()}}}));
 vi.mock("../GrowthBenefits", () => ({GrowthAttribution: () => <div>Existing audience links</div>}));
 vi.mock("../WalletCharts", () => ({Breakdown: ({ data }: {data: {name: string; value: number}[]}) => <div>Spending chart{data.map(row => <span key={row.name}>{row.name}: {row.value}</span>)}</div>, TrendChart: () => <div>Trend chart</div>}));
 afterEach(cleanup);
@@ -83,12 +83,12 @@ it("shows the complete zero-audience report even when spend details are private"
 });
 
 it("loads only the selected event audience and does not expose organizer-wide attribution", async () => {
-  vi.mocked(apiClient.growthWallet.eventAudience).mockResolvedValue(report);
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue(report);
   vi.mocked(apiClient.growthWallet.audience).mockClear();
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockClear();
-  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" eventId="event-1" /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" /></QueryClientProvider>);
   await screen.findByRole("heading", {name: "Key Takeaways"});
-  expect(apiClient.growthWallet.eventAudience).toHaveBeenCalledWith("event-1");
+  expect(apiClient.growthWallet.adminAudience).toHaveBeenCalledWith("event-1");
   expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
   expect(apiClient.growthWallet.getReportingPreferences).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", {name: "View Audience Insights"})).toBeNull();

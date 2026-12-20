@@ -214,7 +214,7 @@ export interface GrowthSearchEvent {
 export interface GrowthEventRedemptions {
   timeZone: string;
   availableBalance: null;
-  requests: Array<{id: string; offerName: string; asset: GrowthAsset; amount: number; status: "reserved" | "fulfilled" | "cancelled"; createdAt: string; completedAt?: string; completionReference?: string}>;
+  requests: Array<{id: string; organizer: {id: string; name: string | null}; offerName: string; asset: GrowthAsset; amount: number; status: "reserved" | "fulfilled" | "cancelled"; createdAt: string; completedAt?: string; completionReference?: string}>;
   total: number;
   page: number;
   limit: number;
