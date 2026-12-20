@@ -29,6 +29,6 @@ export function EventEarnings({eventId, adminId}: {eventId?: string; adminId: st
         </>}
       </Panel>
     </>}
-    {eventId ? <LiveActivityLedger key={eventId} ownerId={adminId} eventId={eventId} dateRange={{from, to}} /> : <p role="alert">All Events earnings history and export are unavailable.</p>}
+    <LiveActivityLedger key={eventId ?? "all"} ownerId={adminId} admin eventId={eventId} dateRange={{from, to}} />
   </>;
 }

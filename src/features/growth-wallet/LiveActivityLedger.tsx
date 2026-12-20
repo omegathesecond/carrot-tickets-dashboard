@@ -9,7 +9,7 @@ import { rewardAmount } from "./rewardAmount";
 import type { GrowthAsset, GrowthActivityParams } from "@/types/growthWallet";
 
 const sources = [["", "All"], ["users", "Users"], ["tickets", "Tickets"], ["accommodation", "Accommodation"], ["transport", "Transport"], ["experiences", "Experiences"], ["services", "Services"], ["bonuses", "Bonuses"], ["reversals", "Reversals"], ["redeemed", "Redeemed"]] as const;
-export function LiveActivityLedger({ ownerId, eventId, dateRange }: { ownerId: string; eventId?: string; dateRange?: {from: string; to: string} }) {
+export function LiveActivityLedger({ ownerId, eventId, dateRange, admin = false }: { ownerId: string; eventId?: string; admin?: boolean; dateRange?: {from: string; to: string} }) {
   const [page, setPage] = useState(1);
   const [asset, setAsset] = useState<GrowthAsset | "">("");
   const [status, setStatus] = useState("");
@@ -23,21 +23,21 @@ export function LiveActivityLedger({ ownerId, eventId, dateRange }: { ownerId: s
   useEffect(() => setPage(1), [eventId, from, to]);
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
-  const preferences = useReportingPreferences(ownerId, !eventId).data?.preferences;
+  const preferences = useReportingPreferences(ownerId, !admin).data?.preferences;
   const timeZone = preferences?.timeZone;
   const params = { page, asset: asset || undefined, limit: 10, status: status || undefined, source, sort, search, from: from || undefined, to: to || undefined, timeZone };
   const invalidDates = Boolean(from && to && from > to);
-  const query = useQuery({ queryKey: ["growth-wallet", ownerId, "activity", eventId, params], queryFn: () => eventId ? apiClient.growthWallet.eventActivity(eventId, params) : apiClient.growthWallet.activity(params), enabled: !invalidDates && Boolean(eventId || preferences), refetchInterval: 30000 });
+  const query = useQuery({ queryKey: ["growth-wallet", ownerId, "activity", admin, eventId, params], queryFn: () => admin ? apiClient.growthWallet.adminActivity(eventId, params) : apiClient.growthWallet.activity(params), enabled: !invalidDates && Boolean(admin || preferences), refetchInterval: 30000 });
   function change(action: () => void) { action(); setPage(1); }
   async function download() {
     setExportError(""); setExporting(true);
-    try { await (eventId ? apiClient.growthWallet.exportEventActivity(eventId, params) : apiClient.growthWallet.export(params)); }
+    try { await (admin ? apiClient.growthWallet.exportAdminActivity(eventId, params) : apiClient.growthWallet.export(params)); }
     catch (e) { setExportError(e instanceof Error ? e.message : "Earnings export failed"); }
     finally { setExporting(false); }
   }
   const filtered = Boolean(source || status || asset || search || from || to);
-  if (!eventId && !preferences) return null;
-  const displayTimeZone = eventId ? query.data?.timeZone : timeZone;
+  if (!admin && !preferences) return null;
+  const displayTimeZone = admin ? query.data?.timeZone : timeZone;
   return <Panel title="Earnings History" eyebrow={displayTimeZone ? `Reward activity · ${displayTimeZone}` : "Reward activity"} action={<Button variant="outline" disabled={exporting || invalidDates} onClick={download}><Download size={14} />{exporting ? "Exporting…" : "Export CSV"}</Button>}>
     <div className="gw-chips" aria-label="Filter earnings by source">{sources.map(([value, label]) => <button key={value} aria-pressed={(source || "") === value} onClick={() => change(() => setSource(value || undefined))}>{label}</button>)}</div>
     <div className="gw-ledger-tools">
