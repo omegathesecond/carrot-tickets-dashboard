@@ -32,6 +32,7 @@ import { Breakdown, TrendChart } from "./WalletCharts";
 import { ReportingPreferences } from "./ReportingPreferences";
 import { useReportingPreferences } from "./useReportingPreferences";
 import { LiveAudience } from "./LiveAudience";
+import { AdminGrowthWallet } from "./AdminGrowthWallet";
 import { LiveActivityLedger } from "./LiveActivityLedger";
 import { tabs, type WalletTab } from "./navigation";
 import {
@@ -109,6 +110,7 @@ function LiveLevel({ data }: { data: GrowthWalletData }) {
 export function LiveGrowthWalletRoute() {
   const { user } = useAuth();
   const viewer = useViewerDashboard();
+  if (!viewer.active && user?.isSuperAdmin === true) return <AdminGrowthWallet key={user._id} adminId={user._id} />;
   if (viewer.active || user?.userType !== "vendor")
     return (
       <div role="alert" className="p-6">
