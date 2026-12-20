@@ -1,10 +1,16 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Panel } from "./WalletUI";
 import { rewardAmount } from "./rewardAmount";
 
+function FulfilmentAction({vendorId, id}: {vendorId: string; id: string}) {
+  const [reference, setReference] = useState("");
+  const cache = useQueryClient();
+  const fulfil = useMutation({mutationFn: () => apiClient.growthWallet.fulfil(vendorId, id, reference), onSuccess: async () => {setReference(""); await cache.invalidateQueries({queryKey: ["growth-wallet"]});}});
+  return <details><summary>Review fulfilment</summary><form onSubmit={e => {e.preventDefault(); fulfil.mutate();}}><label>Fulfilment reference<input required minLength={10} maxLength={200} value={reference} onChange={e => setReference(e.target.value)} /></label><p>Confirm only after the service has been fulfilled. This records the fulfilment against the organizer’s rewards.</p><Button type="submit" disabled={fulfil.isPending}>Confirm fulfilment</Button></form>{fulfil.isError && <p role="alert">{fulfil.error.message}</p>}{fulfil.isSuccess && <p role="status">Fulfilment recorded.</p>}</details>;
+}
 export function EventRedemptions({ eventId }: {eventId?: string}) {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
@@ -24,7 +30,7 @@ export function EventRedemptions({ eventId }: {eventId?: string}) {
     {invalid ? <p role="alert">The start date must be on or before the end date.</p> : query.isPending ? <p role="status">Loading redemption history…</p> : query.isError ? <div role="alert"><p>{query.error.message}</p><Button variant="outline" onClick={() => query.refetch()}>Retry redemptions</Button></div> : <>
       <p className="gw-note">Dates use {query.data.timeZone}. Totals are separated by reward asset.</p>
       {query.data.totals.map(total => <p key={`${total.status}:${total.asset}`}>{total.status}: {total.count} · {rewardAmount(total.amount, total.asset)}</p>)}
-      {query.data.total === 0 ? <p>No matching redemption requests.</p> : <div className="gw-table-scroll"><table><thead><tr><th>Requested</th><th>Reward</th><th>Amount</th><th>Fulfilment</th></tr></thead><tbody>{query.data.requests.map(item => <tr key={item.id}><td>{new Date(item.createdAt).toLocaleString("en-GB", {timeZone: query.data.timeZone})}</td><td>{item.offerName}{!eventId && <p>{item.organizer.name || "Organizer unavailable"}</p>}</td><td>{rewardAmount(item.amount, item.asset)}</td><td>{item.status}{item.completionReference && <p>Reference: {item.completionReference}</p>}</td></tr>)}</tbody></table></div>}
+      {query.data.total === 0 ? <p>No matching redemption requests.</p> : <div className="gw-table-scroll"><table><thead><tr><th>Requested</th><th>Reward</th><th>Amount</th><th>Fulfilment</th><th>Actions</th></tr></thead><tbody>{query.data.requests.map(item => <tr key={item.id}><td>{new Date(item.createdAt).toLocaleString("en-GB", {timeZone: query.data.timeZone})}</td><td>{item.offerName}{!eventId && <p>{item.organizer.name || "Organizer unavailable"}</p>}</td><td>{rewardAmount(item.amount, item.asset)}</td><td>{item.status}{item.completionReference && <p>Reference: {item.completionReference}</p>}</td><td>{item.status === "reserved" && <FulfilmentAction vendorId={item.organizer.id} id={item.id} />}</td></tr>)}</tbody></table></div>}
       <div className="gw-event-pages"><Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button><span>Page {page}</span><Button variant="outline" disabled={page * query.data.limit >= query.data.total} onClick={() => setPage(page + 1)}>Next</Button></div>
     </>}
   </Panel>;

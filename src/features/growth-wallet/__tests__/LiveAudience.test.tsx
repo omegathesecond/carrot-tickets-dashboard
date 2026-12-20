@@ -83,13 +83,16 @@ it("shows the complete zero-audience report even when spend details are private"
 });
 
 it("loads only the selected event audience and does not expose organizer-wide attribution", async () => {
-  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue(report);
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, attribution: {roles: [{role: "originator", count: 2}], links: [{id: "l1", name: "Summer link", active: true, eventId: "event-1", introduced: null, touches: null}], page: 1, hasMore: false}});
   vi.mocked(apiClient.growthWallet.audience).mockClear();
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockClear();
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" /></QueryClientProvider>);
   await screen.findByRole("heading", {name: "Key Takeaways"});
-  expect(apiClient.growthWallet.adminAudience).toHaveBeenCalledWith("event-1");
+  expect(apiClient.growthWallet.adminAudience).toHaveBeenCalledWith("event-1", 1);
   expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
   expect(apiClient.growthWallet.getReportingPreferences).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", {name: "View Audience Insights"})).toBeNull();
+  expect(screen.getByText("Summer link")).toBeTruthy();
+  expect(screen.getAllByText("Private cohort").length).toBeGreaterThan(0);
+  expect(screen.getByText(/originator: 2 reward contributions/)).toBeTruthy();
 });

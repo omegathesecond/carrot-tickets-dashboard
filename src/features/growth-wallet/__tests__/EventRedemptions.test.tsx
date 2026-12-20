@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { EventRedemptions } from "../EventRedemptions";
 const adminRedemptions = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {adminRedemptions}}}));
+const fulfil = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {adminRedemptions, fulfil}}}));
 afterEach(cleanup);
 it("shows only event requests and reports the organizer-wide balance limitation", async () => {
   adminRedemptions.mockResolvedValue({timeZone: "Africa/Mbabane", availableBalance: null, requests: [], total: 0, page: 1, limit: 10, totals: []});
@@ -13,4 +14,16 @@ it("shows only event requests and reports the organizer-wide balance limitation"
   expect(screen.getByText(/cannot be attributed to an individual event/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Status"), {target: {value: "reserved"}});
   await waitFor(() => expect(adminRedemptions).toHaveBeenLastCalledWith("event-1", expect.objectContaining({status: "reserved"})));
+});
+
+it("fulfils only after an explicit reference and confirmation", async () => {
+  adminRedemptions.mockResolvedValue({timeZone: "UTC", availableBalance: null, requests: [{id: "r1", organizer: {id: "v1", name: "Organizer"}, offerName: "Feature", asset: "points", amount: 10, status: "reserved", createdAt: "2026-01-01T00:00:00Z"}], total: 1, page: 1, limit: 10, totals: []});
+  fulfil.mockResolvedValue({});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><EventRedemptions eventId="event-1" /></QueryClientProvider>);
+  expect(await screen.findByText("Feature")).toBeTruthy();
+  expect(fulfil).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Review fulfilment"));
+  fireEvent.change(screen.getByLabelText("Fulfilment reference"), {target: {value: "fulfilled-reference"}});
+  fireEvent.click(screen.getByRole("button", {name: "Confirm fulfilment"}));
+  await waitFor(() => expect(fulfil).toHaveBeenCalledWith("v1", "r1", "fulfilled-reference"));
 });
