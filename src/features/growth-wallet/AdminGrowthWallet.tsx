@@ -45,7 +45,7 @@ export function AdminGrowthWallet({adminId}: {adminId: string}) {
       <TabsContent value="audience" className="gw-tab-content"><LiveAudience key={event?._id ?? "all"} ownerId={adminId} admin eventId={event?._id} /></TabsContent>
       <TabsContent value="redeem" className="gw-tab-content"><EventRedemptions key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
       <TabsContent value="levels" className="gw-tab-content"><AdminLevels key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
-      <TabsContent value="settings" className="gw-tab-content"><p>These settings apply to the entire Growth Wallet programme, regardless of the selected event.</p><GrowthDevAdmin /><AdminAudit key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
+      <TabsContent value="settings" className="gw-tab-content"><p>These settings apply to the entire Growth Wallet programme, regardless of the selected event.</p>{event && <p>Selected event information: {event.name} · {event.vendorId?.businessName || "Organizer unavailable"} · {event.status} · {event.currency}. No event-specific settings are available here.</p>}<GrowthDevAdmin /><AdminAudit key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
     </Tabs>
   </div></div>;
 }

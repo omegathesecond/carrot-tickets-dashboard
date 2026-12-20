@@ -183,6 +183,7 @@ export interface GrowthActivityData {
 }
 
 export interface GrowthAudienceReport {
+  uniqueAudience?: number;
   attribution?: {roles: Array<{role: string; count: number}>; links: Array<{id: string; name: string; active: boolean; eventId: string; introduced: number | null; touches: number | null}>; page: number; hasMore: boolean};
   currency: "SZL" | "ZAR";
   timeZone: string;
