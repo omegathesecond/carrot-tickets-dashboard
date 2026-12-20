@@ -32,9 +32,16 @@ it("fulfils only after an explicit reference and confirmation", async () => {
 
 it("filters All Events redemption requests by organizer", async () => {
   adminRedemptions.mockResolvedValue({timeZone: "UTC", availableBalance: null, requests: [], total: 0, page: 1, limit: 10, totals: []});
+  adminEarnings.mockImplementation(async (_event, params) => ({balances: [{asset: "points", available: params.organizerId ? 7 : 99, reserved: 0, debt: 0}]}));
   searchEvents.mockResolvedValue({events: [{_id: "e1", vendorId: {_id: "v1", businessName: "Organizer One"}}], page: 1, hasMore: false});
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><EventRedemptions /></QueryClientProvider>);
+  expect(await screen.findByText(/available 99/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", {name: "Filter by organizer"}));
   fireEvent.click(await screen.findByRole("button", {name: "Organizer One"}));
   await waitFor(() => expect(adminRedemptions).toHaveBeenLastCalledWith(undefined, expect.objectContaining({organizerId: "v1"})));
+  expect(await screen.findByText(/available 7/)).toBeTruthy();
+  expect(screen.queryByText(/available 99/)).toBeNull();
+  expect(screen.getByText("Current balances for Organizer One")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", {name: "All organizers"}));
+  expect(await screen.findByText(/available 99/)).toBeTruthy();
 });
