@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { growthEventSelectionKey } from "@/lib/growthEventSelection";
 import type { GrowthSearchEvent } from "@/types/growthWallet";
 
 function readSelection(key: string): GrowthSearchEvent | null {
@@ -14,7 +15,7 @@ function readSelection(key: string): GrowthSearchEvent | null {
 
 /** Selection is local to this tab and scoped to the signed-in administrator. */
 export function useGrowthEventSelection(adminId: string) {
-  const key = `growth-wallet-event:${adminId}`;
+  const key = growthEventSelectionKey(adminId);
   const [state, setState] = useState(() => ({ key, selected: readSelection(key) }));
   const selected = state.key === key ? state.selected : readSelection(key);
   function select(event: GrowthSearchEvent | null) {

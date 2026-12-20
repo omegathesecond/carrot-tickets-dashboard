@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { EventRedemptions } from "../EventRedemptions";
 const adminRedemptions = vi.hoisted(() => vi.fn());
 const fulfil = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {adminRedemptions, fulfil}}}));
+const searchEvents = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {adminRedemptions, fulfil, searchEvents}}}));
 afterEach(cleanup);
 it("shows only event requests and reports the organizer-wide balance limitation", async () => {
   adminRedemptions.mockResolvedValue({timeZone: "Africa/Mbabane", availableBalance: null, requests: [], total: 0, page: 1, limit: 10, totals: []});
@@ -26,4 +27,13 @@ it("fulfils only after an explicit reference and confirmation", async () => {
   fireEvent.change(screen.getByLabelText("Fulfilment reference"), {target: {value: "fulfilled-reference"}});
   fireEvent.click(screen.getByRole("button", {name: "Confirm fulfilment"}));
   await waitFor(() => expect(fulfil).toHaveBeenCalledWith("v1", "r1", "fulfilled-reference"));
+});
+
+it("filters All Events redemption requests by organizer", async () => {
+  adminRedemptions.mockResolvedValue({timeZone: "UTC", availableBalance: null, requests: [], total: 0, page: 1, limit: 10, totals: []});
+  searchEvents.mockResolvedValue({events: [{_id: "e1", vendorId: {_id: "v1", businessName: "Organizer One"}}], page: 1, hasMore: false});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><EventRedemptions /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole("button", {name: "Filter by organizer"}));
+  fireEvent.click(await screen.findByRole("button", {name: "Organizer One"}));
+  await waitFor(() => expect(adminRedemptions).toHaveBeenLastCalledWith(undefined, expect.objectContaining({organizerId: "v1"})));
 });

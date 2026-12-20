@@ -16,12 +16,20 @@ export function EventRedemptions({ eventId }: {eventId?: string}) {
   const [status, setStatus] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [organizer, setOrganizer] = useState<{id: string; name: string} | null>(null);
+  const [organizerSearch, setOrganizerSearch] = useState("");
+  const [organizerPage, setOrganizerPage] = useState(1);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const organizers = useQuery({queryKey: ["growth-wallet", "event-search", organizerSearch, organizerPage], queryFn: () => apiClient.growthWallet.searchEvents(organizerSearch, organizerPage), enabled: chooserOpen && !eventId, retry: false});
   const invalid = Boolean(from && to && from > to);
-  const params = {page, status: status || undefined, from: from || undefined, to: to || undefined};
+  const params = {page, organizerId: organizer?.id, status: status || undefined, from: from || undefined, to: to || undefined};
   const query = useQuery({queryKey: ["growth-wallet", "event-redemptions", eventId, params], queryFn: () => apiClient.growthWallet.adminRedemptions(eventId, params), enabled: !invalid, retry: false});
   const change = (action: () => void) => { action(); setPage(1); };
   return <Panel title={eventId ? "Event redemptions" : "All redemptions"} eyebrow={eventId ? "Requests for this event" : "Requests across organizers"}>
-    <p>Redeemable balances belong to the organizer’s overall account and cannot be attributed to an individual event.</p>
+    <p>Redeemable balances belong to the organizer’s overall account and cannot be attributed to an individual event. Rejected requests are not recorded as a separate status.</p>
+    {!eventId && <div><p>Organizer: {organizer?.name ?? "All organizers"}</p><Button variant="outline" aria-expanded={chooserOpen} onClick={() => setChooserOpen(!chooserOpen)}>{chooserOpen ? "Close organizer search" : "Filter by organizer"}</Button>{organizer && <Button variant="outline" onClick={() => change(() => setOrganizer(null))}>All organizers</Button>}
+      {chooserOpen && <div><label>Search organizers <input value={organizerSearch} onChange={e => {setOrganizerSearch(e.target.value); setOrganizerPage(1);}} maxLength={100} /></label>{organizers.isPending ? <p role="status">Loading organizers…</p> : organizers.isError ? <div role="alert"><p>{organizers.error.message}</p><Button variant="outline" onClick={() => organizers.refetch()}>Retry organizers</Button></div> : <><ul>{[...new Map(organizers.data.events.filter(e => e.vendorId).map(e => [e.vendorId!._id, e.vendorId!])).values()].map(vendor => <li key={vendor._id}><button type="button" onClick={() => {change(() => setOrganizer({id: vendor._id, name: vendor.businessName})); setChooserOpen(false);}}>{vendor.businessName}</button></li>)}</ul>{organizers.data.events.length === 0 && <p>No organizers found.</p>}<div className="gw-event-pages"><Button variant="outline" disabled={organizerPage === 1} onClick={() => setOrganizerPage(organizerPage - 1)}>Previous</Button><span>Page {organizerPage}</span><Button variant="outline" disabled={!organizers.data.hasMore} onClick={() => setOrganizerPage(organizerPage + 1)}>Next</Button></div></>}</div>}
+    </div>}
     <div className="gw-ledger-tools">
       <label>Status <select value={status} onChange={e => change(() => setStatus(e.target.value))}><option value="">All statuses</option><option value="reserved">Pending fulfilment</option><option value="fulfilled">Fulfilled</option><option value="cancelled">Cancelled</option></select></label>
       <label>From <input type="date" value={from} onChange={e => change(() => setFrom(e.target.value))} /></label>

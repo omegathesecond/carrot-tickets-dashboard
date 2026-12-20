@@ -1,3 +1,4 @@
+import { clearGrowthEventSelections } from "./growthEventSelection";
 import { appendImageUpload, imageUploadSource, type ImageUploadCrop } from "./image";
 import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset, GrowthSearchEvent, GrowthEventRedemptions, GrowthEventSummary } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
@@ -159,7 +160,7 @@ export class ApiClient {
     saveReportingPreferences: (preferences: GrowthReportingPreferences) => this.request<{preferences: GrowthReportingPreferences}>('/tickets/growth-wallet/reporting-preferences', {method: 'PATCH', body: JSON.stringify(preferences)}),
     audience: () => this.request<GrowthAudienceReport>('/tickets/growth-wallet/audience'),
     adminEarnings: (eventId: string | undefined, params: {from?: string; to?: string}) => this.request<GrowthEventSummary>(`/tickets/growth-wallet/admin/earnings?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
-    adminRedemptions: (eventId: string | undefined, params: {page: number; status?: string; from?: string; to?: string}) => this.request<GrowthEventRedemptions>(`/tickets/growth-wallet/admin/redemptions?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
+    adminRedemptions: (eventId: string | undefined, params: {page: number; organizerId?: string; status?: string; from?: string; to?: string}) => this.request<GrowthEventRedemptions>(`/tickets/growth-wallet/admin/redemptions?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     adminAudience: (eventId?: string, linkPage = 1) => this.request<GrowthAudienceReport>(`/tickets/growth-wallet/admin/audience?${new URLSearchParams({linkPage: String(linkPage), ...(eventId ? {eventId} : {})})}`),
     dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
     adminActivity: (eventId: string | undefined, params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/admin/activity?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
@@ -309,6 +310,7 @@ export class ApiClient {
     console.log('[ApiClient] Clearing tokens');
     this.token = null;
     this.refreshToken = null;
+    clearGrowthEventSelections();
     localStorage.removeItem('keshless_tickets_token');
     localStorage.removeItem('keshless_tickets_refresh_token');
   }
@@ -386,6 +388,7 @@ export class ApiClient {
           body: JSON.stringify(credentials),
         }
       );
+      clearGrowthEventSelections();
       this.setToken(response.accessToken, response.refreshToken);
       return response;
     },
@@ -407,6 +410,7 @@ export class ApiClient {
           body: JSON.stringify(data),
         }
       );
+      clearGrowthEventSelections();
       this.setToken(response.accessToken, response.refreshToken);
       return response;
     },
@@ -425,6 +429,7 @@ export class ApiClient {
         method: 'POST',
         body: JSON.stringify(data),
       });
+      clearGrowthEventSelections();
       this.setToken(response.accessToken, response.refreshToken);
       return response;
     },
