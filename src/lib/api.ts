@@ -159,6 +159,8 @@ export class ApiClient {
     saveReportingPreferences: (preferences: GrowthReportingPreferences) => this.request<{preferences: GrowthReportingPreferences}>('/tickets/growth-wallet/reporting-preferences', {method: 'PATCH', body: JSON.stringify(preferences)}),
     audience: () => this.request<GrowthAudienceReport>('/tickets/growth-wallet/audience'),
     dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
+    eventActivity: (eventId: string, params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/admin/events/${encodeURIComponent(eventId)}/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
+    exportEventActivity: (eventId: string, params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/admin/events/${encodeURIComponent(eventId)}/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-event-earnings-history.csv'),
     activity: (params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     sync: () => this.request<{ processed: number; failed: number }>('/tickets/growth-wallet/sync', { method: 'POST' }),
     reserve: (input: { offerId: string; eventId: string; amount: number; asset:GrowthAsset; requestKey: string }) => this.request('/tickets/growth-wallet/redemptions', { method: 'POST', body: JSON.stringify(input) }),

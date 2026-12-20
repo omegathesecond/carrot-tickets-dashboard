@@ -175,6 +175,7 @@ export interface GrowthActivityEntry {
   createdAt: string;
 }
 export interface GrowthActivityData {
+  timeZone: string;
   entries: GrowthActivityEntry[];
   total: number;
   page: number;
