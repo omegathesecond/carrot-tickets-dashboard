@@ -197,3 +197,15 @@ export interface GrowthAudienceReport {
 }
 
 export interface GrowthReportingPreferences { currency: "SZL" | "ZAR"; timeZone: string }
+
+export interface GrowthSearchEvent {
+  _id: string;
+  eventId?: string;
+  name: string;
+  vendorId: { _id: string; businessName: string } | null;
+  posterUrl?: string;
+  eventDate: string;
+  venue: string;
+  status: string;
+  currency: string;
+}

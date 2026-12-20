@@ -1,5 +1,5 @@
 import { appendImageUpload, imageUploadSource, type ImageUploadCrop } from "./image";
-import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
+import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset, GrowthSearchEvent } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
@@ -154,6 +154,7 @@ export class ApiClient {
   }
 
   growthWallet = {
+    searchEvents: (search: string, page: number) => this.request<{events: GrowthSearchEvent[]; page: number; hasMore: boolean}>(`/tickets/growth-wallet/admin/events?${new URLSearchParams({search, page: String(page)})}`),
     getReportingPreferences: () => this.request<{preferences: GrowthReportingPreferences | null}>('/tickets/growth-wallet/reporting-preferences'),
     saveReportingPreferences: (preferences: GrowthReportingPreferences) => this.request<{preferences: GrowthReportingPreferences}>('/tickets/growth-wallet/reporting-preferences', {method: 'PATCH', body: JSON.stringify(preferences)}),
     audience: () => this.request<GrowthAudienceReport>('/tickets/growth-wallet/audience'),
