@@ -9,6 +9,7 @@ vi.mock("../GrowthEventSelector", () => ({GrowthEventSelector: ({selected, onSel
 vi.mock("../EventEarnings", () => ({EventEarnings: ({eventId}: {eventId: string}) => <p>Ledger for {eventId}</p>}));
 vi.mock("../LiveAudience", () => ({LiveAudience: ({eventId}: {eventId: string}) => <p>Audience for {eventId}</p>}));
 vi.mock("../EventRedemptions", () => ({EventRedemptions: ({eventId}: {eventId: string}) => <p>Redemptions for {eventId}</p>}));
+vi.mock("../AdminAudit", () => ({AdminAudit: () => <p>Refund audit</p>}));
 vi.mock("../GrowthDevAdmin", () => ({GrowthDevAdmin: () => <p>Programme controls</p>}));
 vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {admin: vi.fn().mockResolvedValue({organizers: [], page: 1, hasMore: false})}}}));
 afterEach(() => {cleanup(); sessionStorage.clear();});
