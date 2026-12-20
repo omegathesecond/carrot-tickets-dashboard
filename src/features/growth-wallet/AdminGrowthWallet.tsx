@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { GrowthTier } from "@/types/growthWallet";
 import { GrowthEventSelector } from "./GrowthEventSelector";
 import { useGrowthEventSelection } from "./useGrowthEventSelection";
-import { LiveActivityLedger } from "./LiveActivityLedger";
+import { EventEarnings } from "./EventEarnings";
 import { LiveAudience } from "./LiveAudience";
 import { EventRedemptions } from "./EventRedemptions";
 import { GrowthDevAdmin } from "./GrowthDevAdmin";
@@ -35,7 +35,7 @@ export function AdminGrowthWallet({adminId}: {adminId: string}) {
     <header className="gw-heading"><div><p className="gw-eyebrow">Super Admin</p><h1>Growth Wallet</h1></div></header>
     <GrowthEventSelector selected={event} onSelect={selectEvent} />
     <Tabs value={tab} onValueChange={navigate}><div className="gw-tabs-scroll"><TabsList className="gw-tabs">{tabs.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}<TabsTrigger value="settings">Settings</TabsTrigger></TabsList></div>
-      <TabsContent value="earnings" className="gw-tab-content">{event ? <><Panel title="Event earnings"><p>Event earnings totals and charts are unavailable in this report.</p></Panel><LiveActivityLedger key={event._id} ownerId={adminId} eventId={event._id} /></> : <p role="alert">All Events earnings reporting is unavailable.</p>}</TabsContent>
+      <TabsContent value="earnings" className="gw-tab-content">{event ? <EventEarnings key={event._id} adminId={adminId} eventId={event._id} /> : <p role="alert">All Events earnings reporting is unavailable.</p>}</TabsContent>
       <TabsContent value="audience" className="gw-tab-content">{event ? <LiveAudience key={event._id} ownerId={adminId} eventId={event._id} /> : <p role="alert">All Events audience reporting is unavailable.</p>}</TabsContent>
       <TabsContent value="redeem" className="gw-tab-content">{event ? <EventRedemptions key={event._id} eventId={event._id} /> : <p role="alert">All Events redemption reporting is unavailable.</p>}</TabsContent>
       <TabsContent value="levels" className="gw-tab-content"><AdminLevels key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>

@@ -220,3 +220,11 @@ export interface GrowthEventRedemptions {
   limit: number;
   totals: Array<{status: string; asset: GrowthAsset; count: number; amount: number}>;
 }
+
+export interface GrowthEventSummary {
+  timeZone: string;
+  availableBalance: null;
+  totals: Array<{asset: GrowthAsset; gross: number; net: number; pending: number; reversed: number; thisMonth: number}>;
+  sources: Array<{category: string; asset: GrowthAsset; net: number}>;
+  months: Array<{month: string; asset: GrowthAsset; net: number}>;
+}
