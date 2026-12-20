@@ -43,7 +43,7 @@ export function AdminGrowthWallet({adminId}: {adminId: string}) {
     <Tabs value={tab} onValueChange={navigate}><div className="gw-tabs-scroll"><TabsList className="gw-tabs">{tabs.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}<TabsTrigger value="settings">Settings</TabsTrigger></TabsList></div>
       <TabsContent value="earnings" className="gw-tab-content"><EventEarnings key={event?._id ?? "all"} adminId={adminId} eventId={event?._id} /></TabsContent>
       <TabsContent value="audience" className="gw-tab-content"><LiveAudience key={event?._id ?? "all"} ownerId={adminId} admin eventId={event?._id} /></TabsContent>
-      <TabsContent value="redeem" className="gw-tab-content"><EventRedemptions key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
+      <TabsContent value="redeem" className="gw-tab-content"><EventRedemptions key={event?._id ?? "all"} eventId={event?._id} eventOrganizer={event?.vendorId ? {id: event.vendorId._id, name: event.vendorId.businessName} : undefined} /></TabsContent>
       <TabsContent value="levels" className="gw-tab-content"><AdminLevels key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
       <TabsContent value="settings" className="gw-tab-content"><p>These settings apply to the entire Growth Wallet programme, regardless of the selected event.</p>{event && <p>Selected event information: {event.name} · {event.vendorId?.businessName || "Organizer unavailable"} · {event.status} · {event.currency}. No event-specific settings are available here.</p>}<GrowthDevAdmin /><AdminAudit key={event?._id ?? "all"} eventId={event?._id} /></TabsContent>
     </Tabs>
