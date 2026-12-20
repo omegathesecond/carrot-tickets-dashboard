@@ -184,6 +184,7 @@ export interface GrowthActivityData {
 
 export interface GrowthAudienceReport {
   uniqueAudience?: number;
+  unidentifiedSpending?: Array<{currency: string; cents: number; count: number}> | null;
   attribution?: {roles: Array<{role: string; count: number}>; links: Array<{id: string; name: string; active: boolean; eventId: string; introduced: number | null; touches: number | null}>; page: number; hasMore: boolean};
   currency: "SZL" | "ZAR";
   timeZone: string;
