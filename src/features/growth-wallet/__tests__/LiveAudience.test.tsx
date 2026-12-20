@@ -97,10 +97,15 @@ it("loads only the selected event audience and does not expose organizer-wide at
   expect(screen.getByText(/originator: 2 reward contributions/)).toBeTruthy();
 });
 it("shows deduplicated All Events audience separately from introductions", async () => {
-  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 8, introducedUsers: 5, activeAudience: 2, attribution: {roles: [], links: [], page: 1, hasMore: false}});
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 8, unidentifiedSpending: [], introducedUsers: 5, activeAudience: 2, attribution: {roles: [], links: [], page: 1, hasMore: false}});
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin /></QueryClientProvider>);
   await screen.findByText("Combined Audience");
   expect(screen.getByText(/2 active people \(25.0%\)/)).toBeTruthy();
-  expect(screen.getByText(/Guest purchases without an identifiable buyer are excluded/)).toBeTruthy();
+  expect(screen.getByText(/Guest purchases are reported separately/)).toBeTruthy();
   expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith(undefined, 1);
+});
+it("keeps unidentified guest spending separate and masks small cohorts", async () => {
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 5, unidentifiedSpending: null, attribution: {roles: [], links: [], page: 1, hasMore: false}});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin /></QueryClientProvider>);
+  expect(await screen.findByText("Guest spending is hidden for small cohorts.")).toBeTruthy();
 });
