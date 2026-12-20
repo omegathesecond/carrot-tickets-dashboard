@@ -1,0 +1,30 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, expect, it, vi } from "vitest";
+import { AdminGrowthWallet } from "../AdminGrowthWallet";
+const event = { _id: "event-1", name: "Concert", vendorId: { _id: "vendor-1", businessName: "Organizer" }, eventDate: "2026-01-01", venue: "Hall", status: "completed", currency: "SZL" };
+vi.mock("../GrowthEventSelector", () => ({GrowthEventSelector: ({selected, onSelect}: {selected: typeof event | null; onSelect: (value: typeof event | null) => void}) => <div><span>{selected?.name ?? "All Events"}</span><button onClick={() => onSelect(event)}>Select event</button><button onClick={() => onSelect(null)}>Reset to All Events</button></div>}));
+vi.mock("../LiveActivityLedger", () => ({LiveActivityLedger: ({eventId}: {eventId: string}) => <p>Ledger for {eventId}</p>}));
+vi.mock("../LiveAudience", () => ({LiveAudience: ({eventId}: {eventId: string}) => <p>Audience for {eventId}</p>}));
+vi.mock("../EventRedemptions", () => ({EventRedemptions: ({eventId}: {eventId: string}) => <p>Redemptions for {eventId}</p>}));
+vi.mock("../GrowthDevAdmin", () => ({GrowthDevAdmin: () => <p>Programme controls</p>}));
+vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {admin: vi.fn().mockResolvedValue({organizers: [], page: 1, hasMore: false})}}}));
+afterEach(() => {cleanup(); sessionStorage.clear();});
+it("retains the selected event across tabs and resets explicitly", async () => {
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><MemoryRouter><AdminGrowthWallet adminId="admin-1" /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(screen.getByRole("button", {name: "Select event"}));
+  expect(screen.getByText("Ledger for event-1")).toBeTruthy();
+  fireEvent.mouseDown(screen.getByRole("tab", {name: "My Audience"}), {button: 0, ctrlKey: false});
+  expect(screen.getByText("Audience for event-1")).toBeTruthy();
+  fireEvent.mouseDown(screen.getByRole("tab", {name: "Redeem"}), {button: 0, ctrlKey: false});
+  expect(screen.getByText("Redemptions for event-1")).toBeTruthy();
+  fireEvent.mouseDown(screen.getByRole("tab", {name: "Levels"}), {button: 0, ctrlKey: false});
+  expect(await screen.findByText("No organizers found.")).toBeTruthy();
+  fireEvent.mouseDown(screen.getByRole("tab", {name: "Settings"}), {button: 0, ctrlKey: false});
+  expect(screen.getByText(/entire Growth Wallet programme/)).toBeTruthy();
+  expect(screen.getByText("Concert")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", {name: "Reset to All Events"}));
+  expect(screen.getByText("All Events")).toBeTruthy();
+});
