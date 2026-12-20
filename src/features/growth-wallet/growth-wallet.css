@@ -1914,3 +1914,15 @@
 
 .gw-donut-empty { position: absolute; inset: 10px; border: 14px solid #e9ecf3; border-radius: 50%; }
 .gw-history-empty { padding: 24px !important; text-align: center; color: #64748b; }
+
+.gw-event-selector { margin: 1rem 0; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; background: white; }
+.gw-event-selector-heading, .gw-event-pages { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.gw-event-selector-heading > div:last-child { display: flex; gap: .5rem; flex-wrap: wrap; }
+.gw-event-selector-heading p { margin: .25rem 0 0; }
+.gw-event-search-input { display: block; width: 100%; margin: .5rem 0; padding: .6rem; border: 1px solid #cbd5e1; border-radius: 6px; }
+.gw-event-results { list-style: none; padding: 0; margin: .5rem 0; max-height: 24rem; overflow: auto; }
+.gw-event-results button { display: flex; width: 100%; text-align: left; gap: .75rem; padding: .65rem; border-bottom: 1px solid #e2e8f0; }
+.gw-event-results button:hover, .gw-event-results button:focus-visible { background: #f1f5f9; }
+.gw-event-results img { width: 56px; height: 72px; object-fit: cover; border-radius: 4px; }
+.gw-event-results button > span, .gw-event-results button > span > span { display: block; }
+.gw-event-pages { justify-content: flex-end; }

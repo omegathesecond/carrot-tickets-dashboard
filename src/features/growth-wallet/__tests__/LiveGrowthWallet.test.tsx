@@ -174,6 +174,7 @@ beforeEach(() => {
     structuredClone(snapshot),
   );
   vi.mocked(apiClient.growthWallet.activity).mockResolvedValue({
+    timeZone: "Africa/Mbabane",
     entries: [],
     total: 0,
     page: 1,
@@ -405,7 +406,7 @@ it("keeps the complete zero-balance Earnings dashboard and history visible witho
   data.stats.grossPoints = 0; data.stats.netPoints = 0; data.stats.reversedPoints = 0;
   data.balance.pending = 0; data.balance.available = 0; data.months = []; data.contributionSources = [];
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
-  vi.mocked(apiClient.growthWallet.activity).mockResolvedValue({entries: [], total: 0, page: 1, limit: 10});
+  vi.mocked(apiClient.growthWallet.activity).mockResolvedValue({timeZone: "Africa/Mbabane", entries: [], total: 0, page: 1, limit: 10});
   open("earnings");
   await screen.findByRole("heading", {name: "Earnings History"});
   expect(screen.queryByLabelText("Reporting currency")).toBeNull();

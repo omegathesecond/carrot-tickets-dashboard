@@ -9,7 +9,7 @@ import { rewardAmount } from "./rewardAmount";
 import type { GrowthAsset, GrowthActivityParams } from "@/types/growthWallet";
 
 const sources = [["", "All"], ["users", "Users"], ["tickets", "Tickets"], ["accommodation", "Accommodation"], ["transport", "Transport"], ["experiences", "Experiences"], ["services", "Services"], ["bonuses", "Bonuses"], ["reversals", "Reversals"], ["redeemed", "Redeemed"]] as const;
-export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
+export function LiveActivityLedger({ ownerId, eventId }: { ownerId: string; eventId?: string }) {
   const [page, setPage] = useState(1);
   const [asset, setAsset] = useState<GrowthAsset | "">("");
   const [status, setStatus] = useState("");
@@ -20,21 +20,22 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
   const [to, setTo] = useState("");
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
-  const preferences = useReportingPreferences(ownerId).data?.preferences;
+  const preferences = useReportingPreferences(ownerId, !eventId).data?.preferences;
   const timeZone = preferences?.timeZone;
   const params = { page, asset: asset || undefined, limit: 10, status: status || undefined, source, sort, search, from: from || undefined, to: to || undefined, timeZone };
   const invalidDates = Boolean(from && to && from > to);
-  const query = useQuery({ queryKey: ["growth-wallet", ownerId, "activity", params], queryFn: () => apiClient.growthWallet.activity(params), enabled: !invalidDates && Boolean(preferences), refetchInterval: 30000 });
+  const query = useQuery({ queryKey: ["growth-wallet", ownerId, "activity", eventId, params], queryFn: () => eventId ? apiClient.growthWallet.eventActivity(eventId, params) : apiClient.growthWallet.activity(params), enabled: !invalidDates && Boolean(eventId || preferences), refetchInterval: 30000 });
   function change(action: () => void) { action(); setPage(1); }
   async function download() {
     setExportError(""); setExporting(true);
-    try { await apiClient.growthWallet.export(params); }
+    try { await (eventId ? apiClient.growthWallet.exportEventActivity(eventId, params) : apiClient.growthWallet.export(params)); }
     catch (e) { setExportError(e instanceof Error ? e.message : "Earnings export failed"); }
     finally { setExporting(false); }
   }
   const filtered = Boolean(source || status || asset || search || from || to);
-  if (!preferences) return null;
-  return <Panel title="Earnings History" eyebrow={`Reward activity · ${timeZone}`} action={<Button variant="outline" disabled={exporting || invalidDates} onClick={download}><Download size={14} />{exporting ? "Exporting…" : "Export CSV"}</Button>}>
+  if (!eventId && !preferences) return null;
+  const displayTimeZone = eventId ? query.data?.timeZone : timeZone;
+  return <Panel title="Earnings History" eyebrow={displayTimeZone ? `Reward activity · ${displayTimeZone}` : "Reward activity"} action={<Button variant="outline" disabled={exporting || invalidDates} onClick={download}><Download size={14} />{exporting ? "Exporting…" : "Export CSV"}</Button>}>
     <div className="gw-chips" aria-label="Filter earnings by source">{sources.map(([value, label]) => <button key={value} aria-pressed={(source || "") === value} onClick={() => change(() => setSource(value || undefined))}>{label}</button>)}</div>
     <div className="gw-ledger-tools">
       <label className="gw-search"><Search size={15} /><input aria-label="Search rewards ledger" placeholder="Search event, sale or note…" value={search} onChange={e => change(() => setSearch(e.target.value))} /></label>
@@ -46,7 +47,7 @@ export function LiveActivityLedger({ ownerId }: { ownerId: string }) {
     </div>
     {invalidDates ? <p role="alert">The start date must be on or before the end date.</p> : query.isError ? <div role="alert" className="gw-error"><p>{query.error.message}</p><Button variant="outline" onClick={() => query.refetch()}>Retry ledger</Button></div> : query.isPending ? <p role="status">Loading earnings history…</p> : <>
         <div className="gw-table-scroll"><table><thead><tr><th>Date</th><th>Activity</th><th>Source</th><th>Reward</th><th>Status</th><th>More actions</th></tr></thead><tbody>{query.data.total === 0 && <tr><td colSpan={6} className="gw-history-empty">{filtered ? "No matching rewards." : "No qualifying rewards yet."}</td></tr>}{query.data.entries.map(e => <tr key={e.id}>
-          <td>{new Date(e.createdAt).toLocaleString("en-GB", { timeZone })}</td>
+          <td>{new Date(e.createdAt).toLocaleString("en-GB", { timeZone: displayTimeZone })}</td>
           <td><b>{e.eventName}</b><p>{e.note}</p></td>
           <td className="gw-source-name">{e.source.replaceAll("-", " ")}</td>
           <td className={e.kind === "reversal" ? "gw-negative" : "gw-positive"}>{e.kind === "reversal" ? "−" : ""}{rewardAmount(e.amount, e.asset)}</td>
