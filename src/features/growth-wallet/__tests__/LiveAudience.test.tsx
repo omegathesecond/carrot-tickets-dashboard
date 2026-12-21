@@ -83,7 +83,7 @@ it("shows the complete zero-audience report even when spend details are private"
 });
 
 it("loads only the selected event audience and does not expose organizer-wide attribution", async () => {
-  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, attribution: {roles: [{role: "originator", count: 2}], links: [{id: "l1", name: "Summer link", active: true, eventId: "event-1", introduced: null, touches: null}], page: 1, hasMore: false}});
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 5, unidentifiedSpending: [], attribution: {roles: [{role: "originator", count: 2}], links: [{id: "l1", name: "Summer link", active: true, eventId: "event-1", introduced: null, touches: null}], page: 1, hasMore: false}});
   vi.mocked(apiClient.growthWallet.audience).mockClear();
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockClear();
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" /></QueryClientProvider>);
@@ -108,4 +108,12 @@ it("keeps unidentified guest spending separate and masks small cohorts", async (
   vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 5, unidentifiedSpending: null, attribution: {roles: [], links: [], page: 1, hasMore: false}});
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin /></QueryClientProvider>);
   expect(await screen.findByText("Guest spending is hidden for small cohorts.")).toBeTruthy();
+});
+
+it("shows the distinct selected-event audience separately from introductions", async () => {
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 8, unidentifiedSpending: [], introducedUsers: 5, activeAudience: 2, attribution: {roles: [], links: [], page: 1, hasMore: false}});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" /></QueryClientProvider>);
+  expect(await screen.findByText("Combined Audience")).toBeTruthy();
+  expect(screen.getByText(/2 active people \(25.0%\)/)).toBeTruthy();
+  expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith("event-1", 1);
 });

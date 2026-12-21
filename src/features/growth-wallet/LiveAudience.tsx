@@ -25,7 +25,7 @@ export function LiveAudience({ ownerId, data, eventId, admin = false }: {ownerId
   const [linkPage, setLinkPage] = useState(1);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const query = useQuery({queryKey: ["growth-wallet", ownerId, "audience", preferences?.timeZone, preferences?.currency, admin, eventId, linkPage], queryFn: () => admin ? apiClient.growthWallet.adminAudience(eventId, linkPage) : apiClient.growthWallet.audience(), enabled: Boolean(admin || preferences), retry: 1, refetchInterval: 30000});
-  const header = <div className="gw-section-heading"><div><h2>My Carrot Audience</h2><p>{admin ? (eventId ? "People introduced through this event and their qualifying activity for it." : "Attributed audiences across organizers and their qualifying activity.") : "The people you’ve brought to Carrot and the value they continue to generate."}</p></div>{!admin && data && <Button onClick={() => setInsightsOpen(true)}><BarChart3 size={16} /> View Audience Insights</Button>}</div>;
+  const header = <div className="gw-section-heading"><div><h2>My Carrot Audience</h2><p>{admin ? (eventId ? "Identified people and their qualifying activity for this event." : "Identified people across events and their qualifying activity.") : "The people you’ve brought to Carrot and the value they continue to generate."}</p></div>{!admin && data && <Button onClick={() => setInsightsOpen(true)}><BarChart3 size={16} /> View Audience Insights</Button>}</div>;
   if (insightsOpen && data && !admin) return <><Button variant="outline" onClick={() => setInsightsOpen(false)}>Back to My Audience</Button><GrowthAttribution data={data} /></>;
   if (!admin && preferenceQuery.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
   if (!admin && preferenceQuery.isError) return <>{header}<div role="alert" className="gw-error"><p>{preferenceQuery.error.message}</p><Button onClick={() => preferenceQuery.refetch()}>Retry</Button></div></>;
@@ -33,7 +33,7 @@ export function LiveAudience({ ownerId, data, eventId, admin = false }: {ownerId
   if (query.isPending) return <>{header}<p role="status">Loading your audience…</p></>;
   if (query.isError) return <>{header}<div role="alert" className="gw-error"><p>{query.error.message}</p><Button onClick={() => query.refetch()}>Retry audience</Button></div></>;
   const report = query.data;
-  if (admin && (!report.attribution || (!eventId && (report.uniqueAudience === undefined || report.unidentifiedSpending === undefined)))) return <>{header}<div role="alert" className="gw-error">Audience or attribution data is unavailable.</div></>;
+  if (admin && (!report.attribution || (report.uniqueAudience === undefined || report.unidentifiedSpending === undefined))) return <>{header}<div role="alert" className="gw-error">Audience or attribution data is unavailable.</div></>;
   const currency = selectedCurrency ?? report.currency;
   const rows = report.spending?.filter(row => row.currency === currency) ?? [];
   const amount = (cents: number) => formatMoney(cents / 100, currency, {decimals: 2});
@@ -57,16 +57,16 @@ export function LiveAudience({ ownerId, data, eventId, admin = false }: {ownerId
   const emptyAudience = audienceSize === 0;
   const visible = report.spendDetailVisible || emptyAudience;
   return <>{header}
-    {admin && !eventId && <p className="gw-note">All Events counts identified buyers and introduced users once. Guest purchases are reported separately because their buyers cannot be deduplicated. Rewards include all qualifying activity.</p>}
+    {admin && <p className="gw-note">This view counts identified buyers and introduced users once. Guest purchases are reported separately because their buyers cannot be deduplicated. Rewards include all qualifying activity.</p>}
     <div className="gw-audience-stats">
-      {admin && !eventId && <Stat primary label="Combined Audience" value={audienceSize.toLocaleString()} detail="Distinct identified people" icon={Users} />}
+      {admin && <Stat primary label="Combined Audience" value={audienceSize.toLocaleString()} detail="Distinct identified people" icon={Users} />}
       <Stat primary label="Users Introduced" value={report.introducedUsers.toLocaleString()} detail={`+${report.newThisMonth} this month`} icon={Users} />
       <Stat label="Active Users" value={report.activeAudience.toLocaleString()} detail={`${activePercent.toFixed(1)}% · completed paid activity in 30 days`} icon={Activity} />
       <Stat label="New This Month" value={report.newThisMonth.toLocaleString()} detail={newChange} icon={UserPlus} />
-      <Stat label="Total Carrot Spend" value={visible ? amount(total) : "Private cohort"} detail={`${currency} · ${admin && !eventId ? "completed identified-buyer activity" : "completed activity after introduction"}`} icon={Wallet} />
+      <Stat label="Total Carrot Spend" value={visible ? amount(total) : "Private cohort"} detail={`${currency} · ${admin ? "completed identified-buyer activity" : "completed activity after introduction"}`} icon={Wallet} />
       <Stat label="Rewards Generated" value={rewardAmount(points, "points")} detail={credits || "Net points generated by your audience"} icon={Gift} />
     </div>
-    {admin && !eventId && <Panel title="Unidentified guest ticket spending" eyebrow="Separate from identified audience">
+    {admin && <Panel title="Unidentified guest ticket spending" eyebrow="Separate from identified audience">
       {report.unidentifiedSpending === null ? <p>Guest spending is hidden for small cohorts.</p> : report.unidentifiedSpending?.length === 0 ? <p>No unidentified guest spending.</p> : <><p>Lifetime {currency}: {amount((report.unidentifiedSpending ?? []).filter(row => row.currency === currency).reduce((sum, row) => sum + row.cents, 0))}</p><p className="gw-note">Amounts are net of refunds. Ticket counts do not represent a deduplicated number of people.</p></>}
     </Panel>}
     {admin && report.attribution && <Panel title="Attribution and invitation links" eyebrow="Recorded attribution activity">
