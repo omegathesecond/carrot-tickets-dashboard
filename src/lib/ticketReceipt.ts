@@ -17,7 +17,7 @@ function esc(value: string | number | undefined | null): string {
     .replace(/"/g, '&quot;');
 }
 
-function formatDateTime(start?: string, end?: string): string {
+export function formatTicketDateTime(start?: string, end?: string): string {
   if (!start || !end) return 'Event date and time unavailable';
   const first = new Date(start);
   const last = new Date(end);
@@ -104,7 +104,7 @@ export function buildTicketReceiptHtml(
   ${logoHtml}
   <div class="brand">${esc(BRAND_NAME)}</div>
   <div class="event">${esc(sale.eventName)}</div>
-  ${sale.eventDate ? `<div class="muted">${esc(formatDateTime(sale.eventDate, sale.eventEndTime))}</div>` : ''}
+  ${sale.eventDate ? `<div class="muted">${esc(formatTicketDateTime(sale.eventDate, sale.eventEndTime))}</div>` : ''}
   ${sale.venue ? `<div class="muted">${esc(sale.venue)}</div>` : ''}
 
   <div class="rule"></div>
@@ -164,7 +164,7 @@ export function buildSingleTicketHtml(
     ? `<img src="${esc(logoDataUrl)}" alt="${esc(BRAND_NAME)}" style="display:block;margin:0 auto 4px;width:120px;height:120px;object-fit:contain;" />`
     : '';
   const dateLine = sale.eventDate
-    ? `<div style="text-align:center;font-size:20px;margin-top:2px;">${esc(formatDateTime(sale.eventDate, sale.eventEndTime))}</div>`
+    ? `<div style="text-align:center;font-size:20px;margin-top:2px;">${esc(formatTicketDateTime(sale.eventDate, sale.eventEndTime))}</div>`
     : '';
   const venueLine = sale.venue
     ? `<div style="text-align:center;font-size:20px;">${esc(sale.venue)}</div>`

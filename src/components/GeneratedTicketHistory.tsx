@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { downloadTicketBundles, saveBlob } from '@/lib/ticketDownloads';
 import { formatMoney } from '@/lib/currency';
+import { formatTicketDateTime } from '@/lib/ticketReceipt';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -34,6 +35,7 @@ export function GeneratedTicketHistory() {
           <div className="flex flex-wrap justify-between gap-2"><strong>{sale.customerName}</strong><span>{new Date(sale.soldAt || sale.createdAt).toLocaleString()}</span></div>
           <div className="mt-2 text-sm text-slate-600">{sale.customerEmail || 'No email'} · {sale.customerPhone || 'No phone'}</div>
           <div className="mt-1 text-sm">{sale.event?.name} · {[...new Set((sale.ticketIds || []).map(t => t.ticketType).filter(Boolean))].join(', ')} · {sale.quantity} tickets</div>
+          <div className="mt-1 text-sm">{formatTicketDateTime(sale.event?.startTime, sale.event?.endTime)}</div>
           <div className="mt-1 text-sm">{sale.totalAmount === 0 ? 'Complimentary' : `Sold · ${formatMoney(sale.totalAmount, sale.currency ?? 'SZL', { space: true })}`} · Tickets: {[...new Set((sale.ticketIds || []).map(t => t.status))].join(', ') || 'Unavailable'}</div>
         </button>)}
         <TablePagination page={page} totalPages={data.pagination.pages} total={data.pagination.total} itemLabel="transaction" onPageChange={setPage} busy={isFetching} />
@@ -44,6 +46,7 @@ export function GeneratedTicketHistory() {
         <DialogHeader><DialogTitle>Transaction tickets</DialogTitle></DialogHeader>
         {selected && <div className="space-y-3">
           <p>{selected.customerName} · {selected.event?.name}</p>
+          <p>{formatTicketDateTime(selected.event?.startTime, selected.event?.endTime)}</p>
           {selected.ticketIds?.length ? <>
             <Button disabled={busy} onClick={() => download(selected.ticketIds!.map(t => t.ticketId))}>Download all tickets</Button>
             {selected.ticketIds.map(t => <div key={t.ticketId} className="rounded border p-3 space-y-1">
