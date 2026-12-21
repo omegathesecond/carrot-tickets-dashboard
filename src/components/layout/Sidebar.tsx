@@ -4,6 +4,7 @@ import { VIEWER_SECTIONS, viewerStartPath } from '@/lib/viewerDashboard';
 import { Fragment, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
+  Globe2,
   LayoutDashboard,
   Wallet,
   Calendar,
@@ -105,6 +106,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       icon: LayoutDashboard,
       show: true,
     },
+    { name: 'Partner site', href: '/partners', icon: Globe2, show: user?.userType === 'vendor' && hasPermission(user, TicketsPermission.EDIT_EVENT) },
     {
       name: 'Growth Wallet',
       href: '/growth-wallet',

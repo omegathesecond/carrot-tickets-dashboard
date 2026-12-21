@@ -69,6 +69,7 @@ import { TransportRoutesPage } from '@/pages/TransportRoutesPage';
 import { TripsPage } from '@/pages/TripsPage';
 import { BookingsPage } from '@/pages/BookingsPage';
 
+const PartnerEditor = lazy(() => import('@/features/partners/PartnerEditor'));
 const GrowthWallet = lazy(() =>
   import('@/features/growth-wallet/GrowthWallet').then(module => ({ default: module.GrowthWallet }))
 );
@@ -123,6 +124,7 @@ function App() {
                   {growthWalletEnabled && (
                     <Route path="growth-wallet" element={<Suspense fallback={walletLoading}><LiveGrowthWallet /></Suspense>} />
                   )}
+                  <Route path="partners" element={<Suspense fallback={<p className="p-6">Loading partner site…</p>}><PartnerEditor /></Suspense>} />
                   <Route path="events" element={<EventsPage />} />
                   <Route path="provider/guarantees" element={<div className="p-6 max-w-6xl"><Guarantees /></div>} />
                   <Route path="marketplace" element={<MarketplacePage />} />

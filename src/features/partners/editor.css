@@ -1,0 +1,280 @@
+.pe {
+  padding: clamp(14px, 2vw, 38px);
+  margin: auto;
+  max-width: 1640px;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  color: #192436;
+  overflow-wrap: anywhere;
+}
+.pe-top,
+.pe-actions,
+.pe-row,
+.pe-summary,
+.pe-bar,
+.pe-event,
+.pe-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pe-top,
+.pe-bar {
+  justify-content: space-between;
+}
+.pe-caption {
+  color: #a94312;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 750;
+}
+.pe-top h1 {
+  font-size: 32px;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+}
+.pe-top p,
+.pe-fields p,
+.pe-status {
+  color: #526077;
+  font-size: 13px;
+}
+.pe-actions :is(a, button),
+.pe-panel button,
+.pe-file,
+.pe-bar button,
+.pe-summary button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: white;
+  color: #202b3c;
+  border: 1px solid #d9dee5;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pe-actions button.pe-primary {
+  background: #bd4208;
+  color: white;
+  border-color: #bd4208;
+}
+.pe :is(button, a).pe-primary:hover:not(:disabled) {
+  background: #963205;
+}
+.pe button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.pe-panel button[aria-pressed='true'],
+.pe-panel button:hover:not(:disabled),
+.pe-file:hover {
+  border-color: #eb7533;
+  background: #fff4eb;
+  color: #9a350a;
+}
+.pe-summary {
+  margin-top: 18px;
+  gap: 16px;
+  color: #46556d;
+}
+.pe-summary b {
+  font-size: 17px;
+  color: #152133;
+}
+.pe-summary button {
+  margin-inline-start: auto;
+  padding: 5px 10px;
+  min-height: 32px;
+}
+.pe-status {
+  margin: 10px 0;
+  min-height: 20px;
+}
+.pe-error {
+  background: #ffe2de;
+  color: #932520;
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+.pe-layout {
+  display: grid;
+  grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.pe-panel,
+.pe-preview {
+  min-width: 0;
+  background: white;
+  border: 1px solid #e8dfd6;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 6px 24px #51310a06;
+}
+.pe-preview {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+.pe-bar {
+  padding: 12px 16px;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-weight: 600;
+  color: #46556d;
+}
+.pe-panel nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px;
+  border-bottom: 1px solid #eee;
+}
+.pe-panel nav button {
+  flex-direction: column;
+  padding: 10px 2px;
+  font-size: 12px;
+  border-color: transparent;
+}
+.pe-fields {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.pe-fields h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.pe-fields h3,
+.pe-fields label {
+  font-weight: 600;
+}
+.pe-fields label:not(.pe-file) {
+  display: grid;
+  gap: 6px;
+}
+.pe-fields :is(input:not([type='file']), textarea, select) {
+  padding: 10px 12px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #d4dae2;
+  background: white;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 400;
+}
+.pe-fields input:disabled {
+  background: #f3f5f8;
+}
+.pe-fields input[type='color'] {
+  padding: 3px;
+  height: 40px;
+  width: 74px;
+  cursor: pointer;
+}
+.pe-file {
+  position: relative;
+  overflow: hidden;
+}
+.pe-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.pe-file:focus-within {
+  outline: 2px solid #783100;
+}
+.pe-fields code {
+  display: block;
+  background: #f3f5f8;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  user-select: all;
+}
+.pe-fields img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.pe-choice {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.pe-choice button {
+  flex-direction: column;
+  padding: 12px 4px;
+}
+.pe-choice small,
+.pe-pick small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+}
+.pe-event {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.pe-event strong,
+.pe-pick span {
+  min-width: 0;
+  flex: 1;
+  text-align: start;
+}
+.pe-event button {
+  padding: 7px;
+  min-height: 34px;
+}
+.pe-dialog {
+  margin: auto;
+  width: min(1350px, 96vw);
+  max-width: 96vw;
+  height: 94dvh;
+  border-radius: 18px;
+  background: white;
+  overflow: auto;
+}
+.pe-dialog::backdrop {
+  background: #131516bc;
+}
+@media (max-width: 1199px) {
+  .pe-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pe-preview {
+    position: static;
+    max-height: none;
+  }
+  .pe-actions {
+    gap: 6px;
+  }
+  .pe-actions :is(button, a) {
+    padding: 8px;
+  }
+  .pe-fields {
+    padding: 15px;
+  }
+  .pe-panel nav button {
+    font-size: 11px;
+  }
+  .pe-fields :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}

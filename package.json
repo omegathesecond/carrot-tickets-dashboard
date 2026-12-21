@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:partners": "vite build storefront --config storefront/vite.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -13,6 +13,7 @@ import { getOperatorContext, operatorHomePath } from '@/lib/operatorContext';
 import { shouldLandOnSocialFeed, mintSocialFeedUrl } from '@/lib/socialFeed';
 
 export function LoginPage() {
+  const partner = new URLSearchParams(window.location.search).get('partner') === '1';
   const [credentials, setCredentials] = useState({ identifier: '', password: '' });
   // The API takes one `identifier` (email OR phone). Email stays the default
   // organizer login; Phone mode swaps in the country picker so an E.164 number
@@ -43,6 +44,10 @@ export function LoginPage() {
     if (!loggedIn || !user || landed.current) return;
     landed.current = true;
 
+    if (partner) {
+      navigate('/partners', { replace: true });
+      return;
+    }
     const home = operatorHomePath(getOperatorContext(user));
 
     // Non-brand accounts (super-admins, transport-only, sales-only resellers)
@@ -58,7 +63,7 @@ export function LoginPage() {
       if (url) window.location.href = url;
       else navigate(home, { replace: true });
     });
-  }, [loggedIn, user, navigate]);
+  }, [loggedIn, user, navigate, partner]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +92,7 @@ export function LoginPage() {
           </div>
           <div className="text-center">
             <CardTitle className="text-2xl">{BRAND_NAME}</CardTitle>
-            <CardDescription>Event Ticketing Dashboard</CardDescription>
+            <CardDescription>{partner ? 'Sign in to create or manage your partner site' : 'Event Ticketing Dashboard'}</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -164,7 +169,7 @@ export function LoginPage() {
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               New here?{' '}
-              <Link to="/signup" className="text-orange-600 font-medium hover:underline">
+              <Link to={partner ? '/signup?partner=1' : '/signup'} className="text-orange-600 font-medium hover:underline">
                 Create an organizer account
               </Link>
             </p>

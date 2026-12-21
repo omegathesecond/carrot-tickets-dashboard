@@ -1,0 +1,328 @@
+.ps-site {
+  container-type: inline-size;
+  --ps-bg: #111215;
+  --ps-paper: #1e2025;
+  --ps-text: #faf9f6;
+  --ps-line: #ffffff26;
+  background: var(--ps-bg);
+  color: var(--ps-text);
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ps-site * {
+  box-sizing: border-box;
+}
+.ps-site :is(h1, h2, h3, p) {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  line-height: 1.09;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.ps-site p {
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: normal;
+  white-space: pre-line;
+}
+.ps-site .ps-wrap {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+.ps-site
+  :is(
+    header,
+    header > div,
+    label,
+    .ps-section,
+    .ps-location,
+    .ps-bottom,
+    a,
+    .ps-symbol
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ps-site :is(header, .ps-section, .ps-bottom) {
+  justify-content: space-between;
+}
+.ps-site header {
+  padding: 22px 0;
+  font-size: clamp(17px, 2.3cqw, 24px);
+  letter-spacing: -0.04em;
+}
+.ps-site header img {
+  max-width: 90px;
+  height: 44px;
+  object-fit: contain;
+}
+.ps-site .ps-symbol {
+  justify-content: center;
+  background: var(--ps-accent);
+  color: var(--ps-ink);
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+.ps-site label {
+  font-size: 14px;
+  border: 1px solid var(--ps-line);
+  border-radius: 50px;
+  padding: 8px 12px;
+  gap: 4px;
+}
+.ps-site select {
+  font: inherit;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  max-width: 105px;
+}
+.ps-site option {
+  color: #131316;
+  background: white;
+}
+.ps-site .ps-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ps-accent);
+  color: var(--ps-ink);
+  border-radius: 24px;
+}
+.ps-site .ps-heading {
+  position: relative;
+  padding: clamp(25px, 5cqw, 80px);
+  max-width: 83%;
+}
+.ps-site .ps-heading span {
+  font-size: 13px;
+  text-transform: uppercase;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+.ps-site h1 {
+  font-size: clamp(36px, 6.8cqw, 84px);
+  margin: 18px 0;
+  line-height: 1.01;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.ps-site .ps-heading p {
+  max-width: 560px;
+  font-size: clamp(16px, 1.85cqw, 21px);
+}
+.ps-site .ps-orbit {
+  position: absolute;
+  width: 50%;
+  aspect-ratio: 1;
+  inset-inline-end: -8%;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.32;
+  mask-image: linear-gradient(90deg, transparent, #000 60%);
+}
+.ps-site .ps-orbit i {
+  position: absolute;
+  inset: 0 28%;
+  border: 2px solid;
+  border-radius: 100%;
+}
+.ps-site .ps-photo {
+  color: white;
+  background: #121315;
+}
+.ps-site .ps-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.42;
+}
+.ps-site .ps-section {
+  margin: 36px 0 20px;
+  flex-wrap: wrap;
+}
+.ps-site h2 {
+  font-size: clamp(24px, 3.1cqw, 36px);
+}
+.ps-site small,
+.ps-site .ps-location,
+.ps-site footer {
+  opacity: 0.8;
+  font-size: 14px;
+}
+.ps-site .ps-cards {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+.ps-site article {
+  background: var(--ps-paper);
+  overflow: hidden;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+}
+.ps-site .ps-art {
+  display: grid;
+  position: relative;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1.65;
+  max-height: 410px;
+  color: var(--ps-ink);
+  background: var(--ps-accent);
+}
+.ps-site .ps-art img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: contain;
+  background: #0002;
+}
+.ps-site .ps-art b {
+  font-size: clamp(145px, 20cqw, 300px);
+  position: absolute;
+  opacity: 0.15;
+  letter-spacing: -0.09em;
+  line-height: 1;
+}
+.ps-site article:nth-child(2n) .ps-art {
+  background: var(--ps-text);
+  color: var(--ps-bg);
+}
+.ps-site .ps-detail {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.ps-site time {
+  font-weight: 650;
+  font-size: 14px;
+}
+.ps-site h3 {
+  font-size: clamp(22px, 2.25cqw, 30px);
+  margin: 9px 0;
+}
+.ps-site .ps-location {
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.ps-site .ps-detail p {
+  margin-bottom: 18px;
+  font-size: 15px;
+}
+.ps-site .ps-bottom {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--ps-line);
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.ps-site a {
+  padding: 12px 16px;
+  color: var(--ps-ink);
+  background: var(--ps-accent);
+  border-radius: 30px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.ps-site a[href]:hover {
+  filter: brightness(1.12);
+  text-decoration: underline;
+}
+.ps-site footer {
+  padding: 40px 0;
+  text-align: center;
+}
+.ps-site.ps-journal,
+.ps-site.ps-agenda {
+  --ps-bg: #f7f5ef;
+  --ps-paper: white;
+  --ps-text: #1e1c1a;
+  --ps-line: #15121025;
+}
+.ps-site.ps-journal :is(h1, h2, h3) {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+.ps-site.ps-journal :is(.ps-hero, article, a) {
+  border-radius: 0;
+}
+.ps-journal .ps-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+}
+.ps-journal .ps-art {
+  aspect-ratio: 1.35;
+}
+.ps-site.ps-agenda {
+  --ps-bg: #f5f7f9;
+}
+.ps-agenda .ps-cards {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.ps-agenda article {
+  flex-direction: row;
+  align-items: center;
+  border: 1px solid var(--ps-line);
+}
+.ps-agenda .ps-art {
+  width: 24%;
+  aspect-ratio: 1;
+  margin-inline-start: 16px;
+  border-radius: 12px;
+}
+.ps-agenda .ps-art b {
+  font-size: 12cqw;
+}
+.ps-agenda .ps-heading {
+  padding: 4cqw;
+}
+.ps-agenda h1 {
+  font-size: clamp(32px, 4cqw, 54px);
+}
+@container (max-width:550px) {
+  .ps-site header {
+    flex-wrap: wrap;
+    padding: 14px 0;
+  }
+  .ps-site .ps-heading {
+    max-width: 100%;
+    padding: 26px 21px;
+  }
+  .ps-site .ps-section {
+    margin: 25px 0 16px;
+  }
+  .ps-site .ps-detail {
+    padding: 17px;
+  }
+  .ps-site .ps-orbit {
+    opacity: 0.15;
+  }
+  .ps-agenda article {
+    align-items: flex-start;
+  }
+  .ps-agenda .ps-art {
+    width: 18%;
+    margin-top: 19px;
+  }
+  .ps-agenda .ps-art svg {
+    width: 32px;
+    height: 32px;
+  }
+  .ps-site .ps-bottom {
+    gap: 12px;
+  }
+}

@@ -1,0 +1,67 @@
+const root = 'carrot-partners-dev.pages.dev';
+const api = 'https://dev-api.carrottickets.com/api/public/partner-site';
+const dashboard = 'https://dev-manage.carrottickets.com';
+const headers = {
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy':
+    "default-src 'self'; img-src https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+};
+const error = (message, status) => new Response(message, { status, headers });
+export default {
+  async fetch(request, env) {
+    if (!['GET', 'HEAD'].includes(request.method))
+      return error('Method not allowed', 405);
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request);
+    if (url.hostname === root && url.pathname === '/')
+      return Response.redirect(dashboard + '/partners', 302);
+    const route = url.pathname.match(
+      /^(?:\/p\/([a-z][a-z0-9-]{1,38}[a-z0-9]))?(?:\/(site\.json|go\/([a-f0-9]{24})))?\/?$/,
+    );
+    if (!route || Boolean(route[1]) !== (url.hostname === root))
+      return error('Site not found', 404);
+    if (!route[2]) {
+      const page = await env.ASSETS.fetch(new URL('/', url));
+      return new Response(page.body, {
+        status: page.status,
+        headers: { ...headers, 'content-type': 'text/html; charset=utf-8' },
+      });
+    }
+    const query = new URLSearchParams({ host: url.hostname });
+    if (route[1]) query.set('slug', route[1]);
+    const click = route[3];
+    try {
+      const response = await fetch(
+        api + (click ? '/go/' + click : '') + '?' + query,
+        { redirect: 'error' },
+      );
+      if (!response.ok)
+        return error(
+          response.status === 404
+            ? 'This site or event is unavailable.'
+            : 'Unable to load events.',
+          response.status,
+        );
+      if (!click)
+        return new Response(response.body, {
+          headers: { ...headers, 'content-type': 'application/json' },
+        });
+      const { data } = await response.json();
+      const target = new URL(data.url);
+      if (
+        target.origin !== 'https://dev.carrottickets.com' ||
+        target.pathname !== '/event/' + click
+      )
+        throw Error('Unexpected checkout destination');
+      return new Response(null, {
+        status: 302,
+        headers: { ...headers, Location: target.href },
+      });
+    } catch {
+      return error('Unable to reach Carrot Tickets. Please retry.', 502);
+    }
+  },
+};

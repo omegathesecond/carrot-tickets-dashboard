@@ -152,6 +152,19 @@ export class ApiClient {
     return refreshToken;
   }
 
+  partnerSite = {
+    read: () => this.request<import('@/features/partners/site').Workspace>('/tickets/partner-site'),
+    save: (body: {draft: import('@/features/partners/site').Design; domain: string; slug: string; revision: number}) =>
+      this.request<Omit<import('@/features/partners/site').Workspace, 'events'>>('/tickets/partner-site', {method:'PUT',body:JSON.stringify(body)}),
+    act: (action: 'publish'|'pause'|'verify', revision: number) =>
+      this.request<Omit<import('@/features/partners/site').Workspace, 'events'>>('/tickets/partner-site/'+action, {method:'POST',body:JSON.stringify({revision})}),
+    image: (image: File) => {
+      const body = new FormData();
+      body.append('image',image);
+      return this.request<{url:string}>('/tickets/partner-site/image',{method:'POST',body});
+    },
+  };
+
   growthWallet = {
     dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
     activity: (params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),

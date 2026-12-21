@@ -21,6 +21,7 @@ const BUSINESS_TYPES = [
 ];
 
 export function SignupPage() {
+  const partner = new URLSearchParams(window.location.search).get('partner') === '1';
   // Two-step signup: collect the organizer's details (step 'details'), send a
   // 6-digit code to the email/phone they entered, then create the account only
   // once they enter that code (step 'verify'). This proves they control the
@@ -87,7 +88,7 @@ export function SignupPage() {
       });
       toast.success('Account created! You can start building events now.');
       await new Promise((resolve) => setTimeout(resolve, 250));
-      navigate('/', { replace: true });
+      navigate(partner ? '/partners' : '/', { replace: true });
     } catch (err: any) {
       setError(err.message || 'Sign up failed');
     } finally {
@@ -192,7 +193,7 @@ export function SignupPage() {
               </Button>
               <p className="text-center text-sm text-muted-foreground">
                 Already have an account?{' '}
-                <Link to="/login" className="text-orange-600 font-medium hover:underline">
+                <Link to={partner ? '/login?partner=1' : '/login'} className="text-orange-600 font-medium hover:underline">
                   Sign in
                 </Link>
               </p>
