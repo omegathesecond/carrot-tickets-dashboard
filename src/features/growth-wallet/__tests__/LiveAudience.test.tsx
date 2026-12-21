@@ -88,7 +88,7 @@ it("loads only the selected event audience and does not expose organizer-wide at
   vi.mocked(apiClient.growthWallet.getReportingPreferences).mockClear();
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" /></QueryClientProvider>);
   await screen.findByRole("heading", {name: "Key Takeaways"});
-  expect(apiClient.growthWallet.adminAudience).toHaveBeenCalledWith("event-1", 1);
+  expect(apiClient.growthWallet.adminAudience).toHaveBeenCalledWith("event-1", 1, {from: "", to: "", currency: undefined});
   expect(apiClient.growthWallet.audience).not.toHaveBeenCalled();
   expect(apiClient.growthWallet.getReportingPreferences).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", {name: "View Audience Insights"})).toBeNull();
@@ -102,7 +102,7 @@ it("shows deduplicated All Events audience separately from introductions", async
   await screen.findByText("Combined Audience");
   expect(screen.getByText(/2 active people \(25.0%\)/)).toBeTruthy();
   expect(screen.getByText(/Guest purchases are reported separately/)).toBeTruthy();
-  expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith(undefined, 1);
+  expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith(undefined, 1, {from: "", to: "", currency: undefined});
 });
 it("keeps unidentified guest spending separate and masks small cohorts", async () => {
   vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 5, unidentifiedSpending: null, attribution: {roles: [], links: [], page: 1, hasMore: false}});
@@ -115,5 +115,38 @@ it("shows the distinct selected-event audience separately from introductions", a
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" /></QueryClientProvider>);
   expect(await screen.findByText("Combined Audience")).toBeTruthy();
   expect(screen.getByText(/2 active people \(25.0%\)/)).toBeTruthy();
-  expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith("event-1", 1);
+  expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith("event-1", 1, {from: "", to: "", currency: undefined});
+});
+
+it("applies selected event date and currency to the report", async () => {
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 5, unidentifiedSpending: [], attribution: {roles: [], links: [], page: 1, hasMore: false}});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" /></QueryClientProvider>);
+  await screen.findByRole("heading", {name: "Key Takeaways"});
+  fireEvent.change(screen.getByLabelText("From"), {target: {value: "2026-12-01"}});
+  fireEvent.change(screen.getByLabelText("To"), {target: {value: "2026-12-05"}});
+  await waitFor(() => expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith("event-1", 1, {from: "2026-12-01", to: "2026-12-05", currency: undefined}));
+  fireEvent.change(screen.getByLabelText("Audience report currency"), {target: {value: "ZAR"}});
+  await waitFor(() => expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith("event-1", 1, {from: "2026-12-01", to: "2026-12-05", currency: "ZAR"}));
+});
+
+it("exports selected-event totals with the applied currency and dates", async () => {
+  vi.mocked(apiClient.growthWallet.adminAudience).mockResolvedValue({...report, uniqueAudience: 5, unidentifiedSpending: [], attribution: {roles: [], links: [], page: 1, hasMore: false}});
+  const blobs: BlobPart[][] = [];
+  const OriginalBlob = globalThis.Blob;
+  vi.stubGlobal("Blob", class extends OriginalBlob { constructor(parts: BlobPart[], options?: BlobPropertyBag) { super(parts, options); blobs.push(parts); } });
+  vi.stubGlobal("URL", Object.assign(URL, {createObjectURL: vi.fn(() => "blob:test"), revokeObjectURL: vi.fn()}));
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId="event-1" eventName="Summer" organizerName="Owner" /></QueryClientProvider>);
+  await screen.findByRole("heading", {name: "Key Takeaways"});
+  fireEvent.change(screen.getByLabelText("From"), {target: {value: "2026-12-01"}});
+  fireEvent.change(screen.getByLabelText("Audience report currency"), {target: {value: "ZAR"}});
+  await waitFor(() => expect(screen.getByRole("button", {name: "Export CSV"})).not.toHaveProperty("disabled", true));
+  fireEvent.click(screen.getByRole("button", {name: "Export CSV"}));
+  await waitFor(() => expect(click).toHaveBeenCalled());
+  const csv = String(blobs[0][0]);
+  expect(csv).toContain('"Event","Summer"');
+  expect(csv).toContain('"Organizer","Owner"');
+  expect(csv).toContain('"From","2026-12-01"');
+  expect(csv).toContain('"Audience spending","200","ZAR"');
+  click.mockRestore(); vi.unstubAllGlobals();
 });
