@@ -1,5 +1,6 @@
 const root = 'carrot-partners-dev.pages.dev';
-const api = 'https://dev-api.carrottickets.com/api/public/partner-site';
+const api =
+  'https://carrot-tickets-api-dev-y5bs5km2gq-ew.a.run.app/api/public/partner-site';
 const dashboard = 'https://dev-manage.carrottickets.com';
 const headers = {
   'Cache-Control': 'no-store',
@@ -36,8 +37,10 @@ export default {
     try {
       const response = await fetch(
         api + (click ? '/go/' + click : '') + '?' + query,
-        { redirect: 'error' },
+        { redirect: 'manual' },
       );
+      if (response.status >= 300 && response.status < 400)
+        throw Error('Unexpected upstream redirect');
       if (!response.ok)
         return error(
           response.status === 404
@@ -60,7 +63,8 @@ export default {
         status: 302,
         headers: { ...headers, Location: target.href },
       });
-    } catch {
+    } catch (errorDetail) {
+      console.error('Partner upstream failure', errorDetail.message);
       return error('Unable to reach Carrot Tickets. Please retry.', 502);
     }
   },
