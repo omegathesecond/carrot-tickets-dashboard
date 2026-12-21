@@ -9,11 +9,15 @@ const searchEvents = vi.hoisted(() => vi.fn());
 const adminEarnings = vi.hoisted(() => vi.fn().mockResolvedValue({balances: []}));
 vi.mock("@/lib/api", () => ({apiClient: {growthWallet: {adminRedemptions, fulfil, searchEvents, adminEarnings}}}));
 afterEach(cleanup);
-it("shows only event requests and reports the organizer-wide balance limitation", async () => {
+it("shows event requests and the selected organizer’s overall balances", async () => {
+  adminEarnings.mockResolvedValue({balances: [{asset: "points", available: 42, reserved: 13, debt: 0}]});
   adminRedemptions.mockResolvedValue({timeZone: "Africa/Mbabane", availableBalance: null, requests: [], total: 0, page: 1, limit: 10, totals: []});
-  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><EventRedemptions eventId="event-1" /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><EventRedemptions eventId="event-1" eventOrganizer={{id: "v1", name: "Organizer One"}} /></QueryClientProvider>);
   expect(await screen.findByText("No matching redemption requests.")).toBeTruthy();
-  expect(screen.getByText(/cannot be attributed to an individual event/)).toBeTruthy();
+  expect(await screen.findByText(/available 42 pts · reserved 13 pts/)).toBeTruthy();
+  expect(screen.getByText("Overall balances for Organizer One")).toBeTruthy();
+  expect(screen.getByText(/not amounts attributable to this event/)).toBeTruthy();
+  expect(adminEarnings).toHaveBeenCalledWith(undefined, {organizerId: "v1"});
   fireEvent.change(screen.getByLabelText("Status"), {target: {value: "reserved"}});
   await waitFor(() => expect(adminRedemptions).toHaveBeenLastCalledWith("event-1", expect.objectContaining({status: "reserved"})));
 });
@@ -41,7 +45,7 @@ it("filters All Events redemption requests by organizer", async () => {
   await waitFor(() => expect(adminRedemptions).toHaveBeenLastCalledWith(undefined, expect.objectContaining({organizerId: "v1"})));
   expect(await screen.findByText(/available 7/)).toBeTruthy();
   expect(screen.queryByText(/available 99/)).toBeNull();
-  expect(screen.getByText("Current balances for Organizer One")).toBeTruthy();
+  expect(screen.getByText("Overall balances for Organizer One")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", {name: "All organizers"}));
   expect(await screen.findByText(/available 99/)).toBeTruthy();
 });
