@@ -101,8 +101,8 @@ export function LiveAudience({ ownerId, data, eventId, eventName, organizerName,
       <p className="gw-note">Link counts are hidden until the introduced cohort reaches {report.cohortMinimum}; touches are recorded referrals, not anonymous page views.</p>
       <div className="gw-event-pages"><Button variant="outline" disabled={linkPage === 1} onClick={() => setLinkPage(linkPage - 1)}>Previous</Button><span>Page {linkPage}</span><Button variant="outline" disabled={!report.attribution.hasMore} onClick={() => setLinkPage(linkPage + 1)}>Next</Button></div>
     </Panel>}
-    {visible ? <>
       <label className="gw-audience-currency">Report currency <select aria-label="Audience report currency" value={currency} onChange={e => setSelectedCurrency(e.target.value as "SZL" | "ZAR")}><option value="SZL">SZL · Emalangeni</option><option value="ZAR">ZAR · Rand</option></select></label>
+    {visible ? <>
       <div className="gw-two-col">
         <Panel title="Audience Spending Breakdown" eyebrow="Completed spending, net of refunds"><Breakdown audience data={breakdown} formatValue={amount} centerValue={amount(total)} caption={`${currency} total spend`} />{total === 0 && <p className="gw-subtitle">No completed audience spending in {currency} yet.</p>}</Panel>
         <Panel title="Audience Spend Trend" eyebrow={report.timeZone} action={<select aria-label="Audience chart period" value={months} onChange={e => setMonths(Number(e.target.value))}><option value={3}>Last 3 months</option><option value={6}>Last 6 months</option><option value={12}>Last 12 months</option></select>}><TrendChart audience months={months} data={trend} formatValue={amount} label={`Monthly audience spending in ${currency}`} /></Panel>

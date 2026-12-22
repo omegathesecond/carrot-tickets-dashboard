@@ -150,3 +150,23 @@ it("exports selected-event totals with the applied currency and dates", async ()
   expect(csv).toContain('"Audience spending","200","ZAR"');
   click.mockRestore(); vi.unstubAllGlobals();
 });
+
+for (const eventId of ["event-1", undefined]) {
+  it(`keeps currency filtering available for a private cohort in ${eventId ?? "All Events"}`, async () => {
+    vi.mocked(apiClient.growthWallet.adminAudience).mockImplementation(async (_event, _page, filters) => ({
+      ...report, currency: filters?.currency === "ZAR" ? "ZAR" : "SZL", uniqueAudience: 2, introducedUsers: 2,
+      activeAudience: filters?.currency === "ZAR" ? 1 : 2,
+      rewardAssets: [{asset: "points", amount: filters?.currency === "ZAR" ? 30 : 90}],
+      spending: null, spendDetailVisible: false, unidentifiedSpending: null,
+      attribution: {roles: [], links: [], page: 1, hasMore: false},
+    }));
+    render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><LiveAudience ownerId="admin" admin eventId={eventId} /></QueryClientProvider>);
+    await screen.findByText(/Spending details become available/);
+    fireEvent.change(screen.getByLabelText("Audience report currency"), {target: {value: "ZAR"}});
+    await waitFor(() => expect(apiClient.growthWallet.adminAudience).toHaveBeenLastCalledWith(eventId, 1, {from: "", to: "", currency: "ZAR"}));
+    await waitFor(() => expect(screen.getByText("Active Users").parentElement?.textContent).toContain("1"));
+    expect(screen.getByText("Rewards Generated").parentElement?.textContent).toContain("30");
+    expect(screen.queryByText("Spending chart")).toBeNull();
+    expect(screen.getAllByText("Private cohort").length).toBeGreaterThan(0);
+  });
+}
