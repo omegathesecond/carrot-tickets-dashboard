@@ -12,6 +12,10 @@ import { BRAND_NAME } from '@/lib/brand';
 import { getOperatorContext, operatorHomePath } from '@/lib/operatorContext';
 import { shouldLandOnSocialFeed, mintSocialFeedUrl } from '@/lib/socialFeed';
 
+const permitSite = import.meta.env.VITE_API_URL?.replace(/\/$/, '') === 'https://dev-api.carrottickets.com/api'
+  ? 'https://dev.carrottickets.com'
+  : 'https://carrottickets.com';
+
 export function LoginPage() {
   const partner = new URLSearchParams(window.location.search).get('partner') === '1';
   const [credentials, setCredentials] = useState({ identifier: '', password: '' });
@@ -174,6 +178,13 @@ export function LoginPage() {
               </Link>
             </p>
           </form>
+          <nav aria-label="Artist permit staff" className="mt-5 border-t pt-4 text-center text-sm">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">Artist permit staff</p>
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 font-medium text-orange-700">
+              <a className="hover:underline" href={permitSite + '/verification'}>Carrot verification</a>
+              <a className="hover:underline" href={permitSite + '/home-affairs'}>Home Affairs</a>
+            </div>
+          </nav>
         </CardContent>
       </Card>
     </div>
