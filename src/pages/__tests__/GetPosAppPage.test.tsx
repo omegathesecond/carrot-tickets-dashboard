@@ -28,5 +28,13 @@ it('shows the release date in Eswatini beside the version of the linked APK', as
   expect(screen.getByRole('link', { name: 'Download APK' }).getAttribute('href')).toBe(release.apkUrl);
   expect(screen.getByRole('heading', { name: 'Scanner App' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Create Gate Operator' }).getAttribute('href')).toBe('/gate-operators?create=1&eventId=event-a');
+  const download = screen.getByText('1. Download the Scanner App');
+  const operators = screen.getByText('2. Create Gate Operators');
+  const install = screen.getByText('How to install');
+  expect(download.compareDocumentPosition(operators) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(operators.compareDocumentPosition(install) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText(/Tap “Download APK” above/)).toBeTruthy();
+  expect(screen.getByText('Give your gate team their own scanning access.')).toBeTruthy();
+  expect(screen.getByText('Same login as this dashboard — no separate account needed.')).toBeTruthy();
   client.clear();
 });
