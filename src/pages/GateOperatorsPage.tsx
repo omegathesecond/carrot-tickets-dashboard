@@ -55,7 +55,7 @@ export function GateOperatorsPage() {
   const vendorId = searchParams.get('vendorId') || undefined;
   const eventId = searchParams.get('eventId') || undefined;
   const queryClient = useQueryClient();
-  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isAddOpen, setIsAddOpen] = useState(() => searchParams.get('create') === '1');
   const [form, setForm] = useState<AddForm>({ ...DEFAULT_FORM, vendorId: vendorId ?? '', eventIds: eventId ? [eventId] : [] });
   const [issued, setIssued] = useState<{ title: string; loginCode?: string; pin: string } | null>(null);
   const [editingEvents, setEditingEvents] = useState<GateOperatorRow | null>(null);

@@ -117,6 +117,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       icon: Calendar,
       show: canManageEvents(user),
     },
+    { name: 'Scanner App', href: '/get-pos-app', icon: Smartphone, show: true },
     { name: 'Marketplace', href: '/marketplace', icon: ShoppingCart, show: user?.userType === 'vendor' },
     {
       name: 'Updates',
@@ -215,15 +216,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       href: '/transport/bookings',
       icon: Armchair,
       show: canManageTransport(user),
-    },
-    // Permanent home for the handheld POS-app download — the one-time install
-    // prompt only shows once, so every organizer keeps a link here. Visible to
-    // all organizer accounts (owners and their gate/sales staff use the app).
-    {
-      name: 'Get the POS app',
-      href: '/get-pos-app',
-      icon: Smartphone,
-      show: true,
     },
     { name: 'Manage dashboard access', href: '/dashboard-access', icon: Settings2, show: canManageAccess(user) },
     ...(user?.isSuperAdmin ? [
