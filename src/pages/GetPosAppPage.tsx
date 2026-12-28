@@ -1,3 +1,6 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { canManageAccess } from '@/lib/permissions';
 import { Smartphone, Download, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,6 +19,11 @@ const INSTALL_STEPS = [
 ];
 
 export function GetPosAppPage() {
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const eventId = searchParams.get('eventId');
+  const createParams = new URLSearchParams({ create: '1' });
+  if (eventId) createParams.set('eventId', eventId);
   const { data: release, error, isLoading, refetch } = useQuery({
     queryKey: ['pos-app-release'], queryFn: ({ signal }) => fetchPosAppRelease(signal),
     staleTime: 60_000, refetchInterval: 300_000, retry: false,
@@ -29,7 +37,7 @@ export function GetPosAppPage() {
             <Smartphone className="h-6 w-6" />
           </span>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Get the POS app</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Scanner App</h1>
             <p className="text-sm text-slate-500">
               The {BRAND_NAME} handheld app for selling &amp; scanning tickets at your events.
             </p>
@@ -38,7 +46,7 @@ export function GetPosAppPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Download for Android</CardTitle>
+            <CardTitle className="text-lg">1. Download the Scanner App</CardTitle>
             <CardDescription>
               Sell tickets, scan entries and run cashless top-ups on an Android phone or ZCS handheld.
               {release && !error && (
@@ -99,6 +107,18 @@ export function GetPosAppPage() {
             </p>
           </CardContent>
         </Card>
+
+        {canManageAccess(user) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">2. Create Gate Operators</CardTitle>
+              <CardDescription>Give your gate team their own scanning access.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild><Link to={`/gate-operators?${createParams}`}>Create Gate Operator</Link></Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

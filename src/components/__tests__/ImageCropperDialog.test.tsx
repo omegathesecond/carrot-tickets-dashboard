@@ -57,7 +57,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('ImageCropperDialog', () => {
-  it('crops with the preset size and hands back the cropped file', async () => {
+  it('passes the selected native crop and returns its preview', async () => {
     const onCropped = vi.fn();
     render(<ImageCropperDialog file={file()} preset="avatar" onCancel={vi.fn()} onCropped={onCropped} />);
 
@@ -67,7 +67,6 @@ describe('ImageCropperDialog', () => {
     expect(cropResize).toHaveBeenCalledWith(
       expect.any(File),
       { x: 5, y: 7, width: 200, height: 200 },
-      { width: 512, height: 512 },
     );
     expect(onCropped.mock.calls[0][0]).toBeInstanceOf(File);
   });
@@ -111,12 +110,14 @@ describe('ImageCropperDialog', () => {
   // this asserts the exact `aspect` react-easy-crop receives per preset.
   it('renders with the aspect locked by the preset', async () => {
     render(<ImageCropperDialog file={file()} preset="eventPoster" onCancel={vi.fn()} onCropped={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Crop$/ }));
     await screen.findByTestId('cropper');
     expect(cropStubState.lastProps).toMatchObject({ aspect: 2 / 3 });
   });
 
   it('renders with the aspect locked by the eventThumbnail preset', async () => {
     render(<ImageCropperDialog file={file()} preset="eventThumbnail" onCancel={vi.fn()} onCropped={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Crop$/ }));
     await screen.findByTestId('cropper');
     expect(cropStubState.lastProps).toMatchObject({ aspect: 16 / 9 });
   });

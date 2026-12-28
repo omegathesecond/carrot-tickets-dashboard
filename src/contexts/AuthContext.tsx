@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import { apiClient } from '@/lib/api';
+import { clearGrowthEventSelections } from '@/lib/growthEventSelection';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import { useQueryClient } from '@tanstack/react-query';
 import { LANDING_URL } from '@/lib/constants';
@@ -185,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const synchronize = () => {
       if (!localStorage.getItem('keshless_tickets_token')) {
+        clearGrowthEventSelections();
         sessionGenerationRef.current += 1;
         setUser(null);
         queryClient.clear();

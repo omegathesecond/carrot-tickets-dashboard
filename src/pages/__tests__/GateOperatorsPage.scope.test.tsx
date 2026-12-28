@@ -24,6 +24,13 @@ function setup(url = '/gate-operators') {
 }
 
 describe('gate operator list context', () => {
+  it('opens the creation form from the scanner setup link', () => {
+    state.list.mockResolvedValue([]);
+    setup('/gate-operators?create=1&eventId=event-a');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByLabelText('Full name')).toBeTruthy();
+  });
+
   it('sends the selected organizer and event to the API', async () => {
     state.user = { _id: 'a', isSuperAdmin: true };
     state.list.mockResolvedValue([]);

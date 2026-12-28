@@ -8,9 +8,9 @@
  */
 export const CROP_PRESETS = {
   /** Buyer avatar — rendered rounded-full. */
-  avatar: { aspect: 1, outputWidth: 512 },
+  avatar: { aspect: 1, outputWidth: 512, alwaysCrop: true },
   /** Brand logo — rendered rounded-full. */
-  brandLogo: { aspect: 1, outputWidth: 512 },
+  brandLogo: { aspect: 1, outputWidth: 512, alwaysCrop: true },
   /** Story — full-screen StoryViewer. */
   story: { aspect: 9 / 16, outputWidth: 1080 },
   /** Discover post — full-screen vertical feed. */
@@ -32,3 +32,7 @@ export function outputSizeFor(key: CropPresetKey): { width: number; height: numb
   const { aspect, outputWidth } = CROP_PRESETS[key];
   return { width: outputWidth, height: Math.round(outputWidth / aspect) };
 }
+
+/** Non-circular pictures keep the full frame unless their owner chooses a crop. */
+export function alwaysCrops(key: CropPresetKey): boolean { return 'alwaysCrop' in CROP_PRESETS[key]; }
+export function maxEdgeFor(key: CropPresetKey): number { const size = outputSizeFor(key); return Math.max(size.width, size.height); }

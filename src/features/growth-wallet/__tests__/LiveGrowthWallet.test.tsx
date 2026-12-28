@@ -16,6 +16,8 @@ import type { GrowthWalletData } from "@/types/growthWallet";
 vi.mock("@/lib/api", () => ({
   apiClient: {
     growthWallet: {
+      getReportingPreferences: vi.fn(),
+      saveReportingPreferences: vi.fn(),
       dashboard: vi.fn(),
       activity: vi.fn(),
       reserve: vi.fn(),
@@ -36,6 +38,8 @@ vi.mock("recharts", () => {
       "AreaChart",
       "Area",
       "BarChart",
+      "ComposedChart",
+      "Line",
       "Bar",
       "CartesianGrid",
       "XAxis",
@@ -48,6 +52,7 @@ vi.mock("recharts", () => {
   );
 });
 const snapshot: GrowthWalletData = {
+  reportingTimeZone: "Africa/Mbabane",
   policy: {
     key: "dev-paid-tickets-v1",
     startsAt: "2026-12-16T00:00:00Z",
@@ -163,10 +168,13 @@ const snapshot: GrowthWalletData = {
 };
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: {currency: "SZL", timeZone: "Africa/Mbabane"}});
+
   vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(
     structuredClone(snapshot),
   );
   vi.mocked(apiClient.growthWallet.activity).mockResolvedValue({
+    timeZone: "Africa/Mbabane",
     entries: [],
     total: 0,
     page: 1,
@@ -276,9 +284,9 @@ it("shows a refund shortfall and keeps existing payout funds separate", async ()
 });
 it("opens Earnings and displays the requested tabs in order", async () => {
   open();
-  await screen.findByRole("tab", { name: "Earnings" });
+  await screen.findByText("1,000 pts");
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-    "Earnings", "My Audience", "Redeem", "Levels",
+    "Earnings", "My Audience", "Redeem", "Levels", "Settings",
   ]);
   expect(screen.getByRole("tab", { name: "Earnings" }).getAttribute("aria-selected")).toBe("true");
 });
@@ -372,10 +380,71 @@ it("places admin controls only in the super admin Settings tab", async () => {
   fireEvent.click(screen.getByRole("button", {name: "Open admin controls"}));
   expect(await screen.findByLabelText("Settlement event")).toBeTruthy();
 });
-it("does not expose Settings or admin controls to an ordinary organiser, including by URL", async () => {
+it("lets an organiser edit reporting settings without exposing admin controls", async () => {
   open("settings");
-  expect(await screen.findByText("1,000 pts")).toBeTruthy();
-  expect(screen.queryByRole("tab", {name: "Settings"})).toBeNull();
+  expect(await screen.findByRole("heading", {name: "Reporting settings"})).toBeTruthy();
+  expect(screen.getByLabelText("Reporting currency")).toBeTruthy();
   expect(screen.queryByText("Super admin controls")).toBeNull();
   expect(apiClient.growthWallet.admin).not.toHaveBeenCalled();
+});
+
+it("uses the same source, movement, sorting and local dates for history and CSV", async () => {
+  open("earnings");
+  await screen.findByRole("heading", {name: "Earnings History"});
+  fireEvent.click(screen.getByRole("button", {name: "Accommodation"}));
+  fireEvent.change(screen.getByRole("combobox", {name: "Reward status"}), {target: {value: "cleared"}});
+  fireEvent.change(screen.getByRole("combobox", {name: "Sort earnings history"}), {target: {value: "oldest"}});
+  fireEvent.change(screen.getByLabelText("Ledger from date"), {target: {value: "2026-12-01"}});
+  await waitFor(() => expect(vi.mocked(apiClient.growthWallet.activity).mock.lastCall?.[0]).toMatchObject({source: "accommodation", status: "cleared", sort: "oldest", from: "2026-12-01", timeZone: "Africa/Mbabane"}));
+  const listing = vi.mocked(apiClient.growthWallet.activity).mock.lastCall![0];
+  fireEvent.click(screen.getByRole("button", {name: "Export CSV"}));
+  await waitFor(() => expect(apiClient.growthWallet.export).toHaveBeenCalledWith(listing));
+});
+
+it("keeps the complete zero-balance Earnings dashboard and history visible without a preferences form", async () => {
+  const data = structuredClone(snapshot);
+  data.stats.grossPoints = 0; data.stats.netPoints = 0; data.stats.reversedPoints = 0;
+  data.balance.pending = 0; data.balance.available = 0; data.months = []; data.contributionSources = [];
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  vi.mocked(apiClient.growthWallet.activity).mockResolvedValue({timeZone: "Africa/Mbabane", entries: [], total: 0, page: 1, limit: 10});
+  open("earnings");
+  await screen.findByRole("heading", {name: "Earnings History"});
+  expect(screen.queryByLabelText("Reporting currency")).toBeNull();
+  expect(screen.queryByText("Choose reporting preferences")).toBeNull();
+  expect(screen.queryByRole("button", {name: "Save reporting preferences"})).toBeNull();
+  for (const label of ["This Month", "Lifetime Rewards", "Pending Rewards", "Available Balance"]) expect(screen.getByText(label).closest(".gw-stat")?.textContent).toContain("0 pts");
+  expect(screen.getByText("0% vs last month")).toBeTruthy();
+  expect(screen.getByRole("heading", {name: "Earnings Trend"})).toBeTruthy();
+  expect((screen.getByLabelText("Earnings chart period") as HTMLSelectElement).value).toBe("6");
+  for (const label of ["Ticket buyers introduced", "Spending by introduced users", "Accommodation", "Transport", "Event-ticket purchases", "Experiences and activities", "Supplier referrals", "Repeat-event bonuses", "Accepted invitations", "Verified service settlements"]) expect(screen.getAllByText(label, {exact: false}).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("0%").length).toBe(10);
+  expect(await screen.findByRole("columnheader", {name: "Date"})).toBeTruthy();
+  expect(screen.getByRole("columnheader", {name: "More actions"})).toBeTruthy();
+  expect(screen.getAllByText("No qualifying rewards yet.")).toHaveLength(1);
+  expect(screen.getByText("How earnings work").closest("details")?.open).toBe(false);
+});
+it("surfaces an unavailable reporting period without inventing a monthly zero", async () => {
+  vi.mocked(apiClient.growthWallet.getReportingPreferences).mockResolvedValue({preferences: null});
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue({...structuredClone(snapshot), reportingTimeZone: null, months: null});
+  open("earnings");
+  await screen.findByRole("heading", {name: "Earnings by Source"});
+  expect(screen.getByRole("alert").textContent).toContain("reporting period is unavailable");
+  expect(screen.getByText("This Month").closest(".gw-stat")?.textContent).toContain("Unavailable");
+});
+
+it("shows introduced spending as a subtotal and keeps all ticket rewards in their source category", async () => {
+  const data = structuredClone(snapshot);
+  data.stats.netPoints = 150;
+  data.contributionSources = [
+    {category: "ticket", asset: "points", gross: 40, net: 40, introducedNet: 10},
+    {category: "accommodation", asset: "points", gross: 30, net: 30, introducedNet: 20},
+    {category: "acquisition", asset: "points", gross: 10, net: 10, introducedNet: 10},
+  ];
+  vi.mocked(apiClient.growthWallet.dashboard).mockResolvedValue(data);
+  open("earnings");
+  const subtotal = await screen.findByText("Spending by introduced users (subtotal)");
+  expect(subtotal.closest(".gw-legend > div")?.textContent).toContain("30 pts");
+  expect(screen.getByText("Event-ticket purchases").closest(".gw-legend > div")?.textContent).toContain("110 pts");
+  expect(screen.getByText("Event-ticket purchases").closest(".gw-legend > div")?.textContent).toContain("73%");
+  expect(screen.getByText("Included in the spending categories below")).toBeTruthy();
 });

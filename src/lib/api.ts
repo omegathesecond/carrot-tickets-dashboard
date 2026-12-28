@@ -1,4 +1,6 @@
-import type { GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset } from '@/types/growthWallet';
+import { clearGrowthEventSelections } from "./growthEventSelection";
+import { appendImageUpload, imageUploadSource, type ImageUploadCrop } from "./image";
+import type { GrowthReportingPreferences, GrowthAudienceReport, GrowthWalletData, GrowthActivityParams, GrowthActivityData, GrowthAsset, GrowthSearchEvent, GrowthEventRedemptions, GrowthEventSummary } from '@/types/growthWallet';
 import type { RegistrationForm, TicketRegistration } from '@/registration/form';
 import { isViewerSessionContext } from '@/lib/viewerDashboard';
 import type { GuaranteeRequest, GuaranteeInput } from '@/types/guarantee';
@@ -166,7 +168,16 @@ export class ApiClient {
   };
 
   growthWallet = {
+    searchEvents: (search: string, page: number) => this.request<{events: GrowthSearchEvent[]; page: number; hasMore: boolean}>(`/tickets/growth-wallet/admin/events?${new URLSearchParams({search, page: String(page)})}`),
+    getReportingPreferences: () => this.request<{preferences: GrowthReportingPreferences | null}>('/tickets/growth-wallet/reporting-preferences'),
+    saveReportingPreferences: (preferences: GrowthReportingPreferences) => this.request<{preferences: GrowthReportingPreferences}>('/tickets/growth-wallet/reporting-preferences', {method: 'PATCH', body: JSON.stringify(preferences)}),
+    audience: () => this.request<GrowthAudienceReport>('/tickets/growth-wallet/audience'),
+    adminEarnings: (eventId: string | undefined, params: {from?: string; to?: string; organizerId?: string}) => this.request<GrowthEventSummary>(`/tickets/growth-wallet/admin/earnings?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
+    adminRedemptions: (eventId: string | undefined, params: {page: number; organizerId?: string; status?: string; from?: string; to?: string}) => this.request<GrowthEventRedemptions>(`/tickets/growth-wallet/admin/redemptions?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
+    adminAudience: (eventId?: string, linkPage = 1, filters: {from?: string; to?: string; currency?: string} = {}) => this.request<GrowthAudienceReport>(`/tickets/growth-wallet/admin/audience?${new URLSearchParams({linkPage: String(linkPage), ...(eventId ? {eventId} : {}), ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value))})}`),
     dashboard: () => this.request<GrowthWalletData>('/tickets/growth-wallet'),
+    adminActivity: (eventId: string | undefined, params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/admin/activity?${new URLSearchParams(Object.entries({...params, eventId}).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
+    exportAdminActivity: (eventId: string | undefined, params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/admin/activity/export?${new URLSearchParams(Object.entries({...params, eventId}).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-event-earnings-history.csv'),
     activity: (params: GrowthActivityParams) => this.request<GrowthActivityData>(`/tickets/growth-wallet/activity?${new URLSearchParams(Object.entries(params).filter(([,v]) => v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`),
     sync: () => this.request<{ processed: number; failed: number }>('/tickets/growth-wallet/sync', { method: 'POST' }),
     reserve: (input: { offerId: string; eventId: string; amount: number; asset:GrowthAsset; requestKey: string }) => this.request('/tickets/growth-wallet/redemptions', { method: 'POST', body: JSON.stringify(input) }),
@@ -176,7 +187,7 @@ export class ApiClient {
     admin:<T>(path='',body?:unknown)=>this.request<T>(`/tickets/growth-wallet/admin${path}`,body===undefined?undefined:{method:'POST',body:JSON.stringify(body)}),
     fulfil:(vendorId:string,id:string,reference:string)=>this.request(`/tickets/growth-wallet/owners/${vendorId}/redemptions/${id}/fulfil`,{method:'POST',body:JSON.stringify({reference})}),
     cancel: (id: string) => this.request(`/tickets/growth-wallet/redemptions/${id}/cancel`, { method: 'POST' }),
-    export: (params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-dev-rewards-ledger.csv'),
+    export: (params: GrowthActivityParams) => this.downloadStatement(`/tickets/growth-wallet/activity/export?${new URLSearchParams(Object.entries(params).filter(([k,v]) => !['page','limit'].includes(k) && v !== undefined && v !== '').map(([k,v]) => [k,String(v)]))}`, 'carrot-earnings-history.csv'),
   };
 
   marketplace<T>(path: string, options?: RequestInit): Promise<T> {
@@ -312,6 +323,7 @@ export class ApiClient {
     console.log('[ApiClient] Clearing tokens');
     this.token = null;
     this.refreshToken = null;
+    clearGrowthEventSelections();
     localStorage.removeItem('keshless_tickets_token');
     localStorage.removeItem('keshless_tickets_refresh_token');
   }
@@ -389,6 +401,7 @@ export class ApiClient {
           body: JSON.stringify(credentials),
         }
       );
+      clearGrowthEventSelections();
       this.setToken(response.accessToken, response.refreshToken);
       return response;
     },
@@ -410,6 +423,7 @@ export class ApiClient {
           body: JSON.stringify(data),
         }
       );
+      clearGrowthEventSelections();
       this.setToken(response.accessToken, response.refreshToken);
       return response;
     },
@@ -428,6 +442,7 @@ export class ApiClient {
         method: 'POST',
         body: JSON.stringify(data),
       });
+      clearGrowthEventSelections();
       this.setToken(response.accessToken, response.refreshToken);
       return response;
     },
@@ -652,7 +667,7 @@ export class ApiClient {
     // Media upload methods
     uploadPoster: async (eventId: string, file: File): Promise<Event> => {
       const formData = new FormData();
-      formData.append('poster', file);
+      appendImageUpload(formData, 'poster', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -675,7 +690,7 @@ export class ApiClient {
 
     uploadMenuItemImage: async (eventId: string, file: File): Promise<string> => {
       const formData = new FormData();
-      formData.append('image', file);
+      appendImageUpload(formData, 'image', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -698,7 +713,7 @@ export class ApiClient {
 
     uploadThumbnail: async (eventId: string, file: File): Promise<Event> => {
       const formData = new FormData();
-      formData.append('thumbnail', file);
+      appendImageUpload(formData, 'thumbnail', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -722,7 +737,7 @@ export class ApiClient {
     uploadGalleryImages: async (eventId: string, files: File[]): Promise<Event> => {
       const formData = new FormData();
       files.forEach(file => {
-        formData.append('gallery', file);
+        appendImageUpload(formData, 'gallery', file);
       });
 
       const token = this.getToken();
@@ -746,7 +761,7 @@ export class ApiClient {
 
     uploadQRCode: async (eventId: string, file: File): Promise<Event> => {
       const formData = new FormData();
-      formData.append('qrcode', file);
+      appendImageUpload(formData, 'qrcode', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -1760,7 +1775,7 @@ export class ApiClient {
 
     uploadProductImage: async (scope: StockScope, file: File): Promise<string> => {
       const formData = new FormData();
-      formData.append('image', file);
+      appendImageUpload(formData, 'image', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -1874,7 +1889,7 @@ export class ApiClient {
     // Bypasses this.request (multipart body) — mirrors events.uploadPoster's fetch/header/envelope pattern.
     uploadArtwork: async (eventId: string, file: File): Promise<{ url: string }> => {
       const formData = new FormData();
-      formData.append('artwork', file);
+      appendImageUpload(formData, 'artwork', file);
 
       const token = this.getToken();
       const uploadHeaders: Record<string, string> = {};
@@ -2021,10 +2036,9 @@ export class ApiClient {
       kind: 'video' | 'image';
       caption: string;
       eventId?: string;
-      ext: string;
-      contentType: string;
-    }): Promise<{ updateId: string; uploadUrl: string }> =>
-      this.request<{ updateId: string; uploadUrl: string }>('/tickets/updates', {
+      items: Array<{ ext: string; contentType: string; crop?: ImageUploadCrop }>;
+    }): Promise<{ updateId: string; uploads: Array<{index: number; uploadUrl: string}> }> =>
+      this.request<{ updateId: string; uploads: Array<{index: number; uploadUrl: string}> }>('/tickets/updates', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
@@ -2033,10 +2047,11 @@ export class ApiClient {
     // BARE fetch — no Authorization/x-api-key headers, those would break the
     // signed URL — so it deliberately does not go through this.request().
     uploadToR2: async (uploadUrl: string, file: File): Promise<void> => {
+      const source = imageUploadSource(file).original;
       const response = await fetch(uploadUrl, {
         method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type },
+        body: source,
+        headers: { 'Content-Type': source.type },
       });
       if (!response.ok) {
         throw new Error(`Failed to upload media (HTTP ${response.status})`);
@@ -2046,16 +2061,16 @@ export class ApiClient {
     // Tells the api the R2 upload is complete. Images come back ready
     // immediately; videos come back with media.status === 'processing' while
     // the transcoder runs, and the caller polls getPublic until it settles.
-    finalize: async (updateId: string): Promise<{ media: { status: string; error?: string } }> =>
-      this.request<{ media: { status: string; error?: string } }>(
+    finalize: async (updateId: string): Promise<{ media: Array<{ status: string; error?: string }> }> =>
+      this.request<{ media: Array<{ status: string; error?: string }> }>(
         `/tickets/updates/${updateId}/finalize`,
         { method: 'POST' }
       ),
 
     // Public read (same endpoint buyers use) — polled after finalize for
     // videos until media.status is 'ready' or 'failed'.
-    getPublic: async (updateId: string): Promise<{ media: { status: string; error?: string } }> =>
-      this.request<{ media: { status: string; error?: string } }>(`/public/updates/${updateId}`),
+    getPublic: async (updateId: string): Promise<{ media: Array<{ status: string; error?: string }> }> =>
+      this.request<{ media: Array<{ status: string; error?: string }> }>(`/public/updates/${updateId}`),
   };
 
   // Transport (bus) endpoints — mirrors the events group's style. List

@@ -46,20 +46,19 @@ function jsonResponse(body: unknown, ok = true, status = 200): Response {
 }
 
 describe('apiClient.updates.init', () => {
-  it('POSTs to /tickets/updates and returns { updateId, uploadUrl }', async () => {
+  it('POSTs to /tickets/updates and returns the current uploads array', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ data: { updateId: 'upd_1', uploadUrl: 'https://r2.example.com/signed-put' } })
+      jsonResponse({ data: { updateId: 'upd_1', uploads: [{index: 0, uploadUrl: 'https://r2.example.com/signed-put'}] } })
     );
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await apiClient.updates.init({
       kind: 'image',
       caption: 'Doors open at 7pm!',
-      ext: 'jpg',
-      contentType: 'image/jpeg',
+      items: [{ext: 'jpg', contentType: 'image/jpeg', crop: {left: 10, top: 5, width: 40, height: 40}}],
     });
 
-    expect(result).toEqual({ updateId: 'upd_1', uploadUrl: 'https://r2.example.com/signed-put' });
+    expect(result).toEqual({ updateId: 'upd_1', uploads: [{index: 0, uploadUrl: 'https://r2.example.com/signed-put'}] });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, opts] = fetchMock.mock.calls[0];
@@ -68,8 +67,7 @@ describe('apiClient.updates.init', () => {
     expect(JSON.parse(opts.body)).toEqual({
       kind: 'image',
       caption: 'Doors open at 7pm!',
-      ext: 'jpg',
-      contentType: 'image/jpeg',
+      items: [{ext: 'jpg', contentType: 'image/jpeg', crop: {left: 10, top: 5, width: 40, height: 40}}],
     });
   });
 });
@@ -103,12 +101,12 @@ describe('apiClient.updates.uploadToR2', () => {
 
 describe('apiClient.updates.finalize / getPublic', () => {
   it('finalize POSTs to /tickets/updates/:id/finalize and unwraps the media DTO', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: { media: { status: 'ready' } } }));
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: { media: [{ status: 'ready' }] } }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await apiClient.updates.finalize('upd_1');
 
-    expect(result).toEqual({ media: { status: 'ready' } });
+    expect(result).toEqual({ media: [{ status: 'ready' }] });
     const [url, opts] = fetchMock.mock.calls[0];
     expect(String(url)).toMatch(/\/tickets\/updates\/upd_1\/finalize$/);
     expect(opts.method).toBe('POST');
@@ -116,13 +114,13 @@ describe('apiClient.updates.finalize / getPublic', () => {
 
   it('getPublic reads /public/updates/:id', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ data: { media: { status: 'failed', error: 'transcode error' } } })
+      jsonResponse({ data: { media: [{ status: 'failed', error: 'transcode error' }] } })
     );
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await apiClient.updates.getPublic('upd_1');
 
-    expect(result).toEqual({ media: { status: 'failed', error: 'transcode error' } });
+    expect(result).toEqual({ media: [{ status: 'failed', error: 'transcode error' }] });
     const [url] = fetchMock.mock.calls[0];
     expect(String(url)).toMatch(/\/public\/updates\/upd_1$/);
   });
