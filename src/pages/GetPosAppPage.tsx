@@ -13,7 +13,7 @@ import { BRAND_NAME } from '@/lib/brand';
 // page is the always-available link. It lives in the dashboard sidebar so it
 // never disappears.
 const INSTALL_STEPS = [
-  'Tap “Download APK” below on the Android phone or handheld you’ll use at the gate.',
+  'Tap “Download APK” above on the Android phone or handheld you’ll use at the gate.',
   'Open the downloaded file. Android will ask to allow installs from this source — turn it on.',
   'Install, then open the app and sign in with your organizer login.',
 ];
@@ -86,6 +86,18 @@ export function GetPosAppPage() {
           </CardContent>
         </Card>
 
+        {canManageAccess(user) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">2. Create Gate Operators</CardTitle>
+              <CardDescription>Give your gate team their own scanning access.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild><Link to={`/gate-operators?${createParams}`}>Create Gate Operator</Link></Button>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">How to install</CardTitle>
@@ -107,18 +119,6 @@ export function GetPosAppPage() {
             </p>
           </CardContent>
         </Card>
-
-        {canManageAccess(user) && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">2. Create Gate Operators</CardTitle>
-              <CardDescription>Give your gate team their own scanning access.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild><Link to={`/gate-operators?${createParams}`}>Create Gate Operator</Link></Button>
-            </CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );
