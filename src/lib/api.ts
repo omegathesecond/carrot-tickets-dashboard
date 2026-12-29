@@ -567,6 +567,10 @@ export class ApiClient {
     // Organizer withdraws a pending_approval submission back to draft — a
     // distinct action from unpublishEvent (which also covers an admin
     // pulling a live event offline and allows overriding sold tickets).
+    cancelEvent: (id: string, reason: string) => this.request<Event>(`/tickets/events/${id}/cancel`, {
+      method: 'PUT', body: JSON.stringify({ reason }),
+    }),
+
     withdrawEvent: async (id: string): Promise<Event> => {
       return this.request<Event>(`/tickets/events/${id}/withdraw`, {
         method: 'PUT',
@@ -1081,15 +1085,23 @@ export class ApiClient {
   // Reseller admin endpoints (super-admin only)
   tagWithdrawals = {
     setEnabled: (eventId: string, enabled: boolean) => this.request<{ enabled: boolean }>(`/admin/tag-withdrawals/events/${eventId}/setting`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
-    events: (search: string) => this.request<Array<{ id: string; name: string }>>(`/admin/tag-withdrawals/events?${new URLSearchParams({ search })}`),
-    list: (search: string, status: string, page: number, eventId?: string) => {
-      const query = new URLSearchParams({ search, page: String(page), ...(status ? { status } : {}), ...(eventId ? { eventId } : {}) });
-      return this.request<{ items: TagWithdrawalRequest[]; total: number; page: number }>(`/admin/tag-withdrawals?${query}`);
-    },
-    detail: (id: string) => this.request<TagWithdrawalRequest>(`/admin/tag-withdrawals/${id}`),
-    decide: (id: string, data: { status: TagWithdrawalStatus; paymentReference?: string; paymentCompleted?: boolean; rejectionReason?: string }) =>
-      this.request<TagWithdrawalRequest>(`/admin/tag-withdrawals/${id}/status`, { method: 'POST', body: JSON.stringify(data) }),
+    ...this.attendeePayouts('tag-withdrawals'),
   };
+
+  ticketRefunds = this.attendeePayouts('ticket-refunds');
+
+  private attendeePayouts(resource: 'tag-withdrawals' | 'ticket-refunds') {
+    return {
+      events: (search: string) => this.request<Array<{ id: string; name: string }>>(`/admin/${resource}/events?${new URLSearchParams({ search })}`),
+      list: (search: string, status: string, page: number, eventId?: string) => {
+        const query = new URLSearchParams({ search, page: String(page), ...(status ? { status } : {}), ...(eventId ? { eventId } : {}) });
+        return this.request<{ items: TagWithdrawalRequest[]; total: number; page: number }>(`/admin/${resource}?${query}`);
+      },
+      detail: (id: string) => this.request<TagWithdrawalRequest>(`/admin/${resource}/${id}`),
+      decide: (id: string, data: { status: TagWithdrawalStatus; paymentReference?: string; paymentCompleted?: boolean; rejectionReason?: string }) =>
+        this.request<TagWithdrawalRequest>(`/admin/${resource}/${id}/status`, { method: 'POST', body: JSON.stringify(data) }),
+    };
+  }
 
   payoutRequests = {
     overview: (eventId: string) => this.request<EventPayoutOverview>(`/payout-requests/events/${eventId}`),

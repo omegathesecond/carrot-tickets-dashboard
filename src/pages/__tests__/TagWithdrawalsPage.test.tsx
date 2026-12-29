@@ -7,15 +7,15 @@ import { TagWithdrawalsPage } from '../TagWithdrawalsPage';
 import { apiClient } from '@/lib/api';
 import { toast } from 'sonner';
 import type { TagWithdrawalRequest } from '@/types/tagWithdrawal';
-vi.mock('@/lib/api', () => ({ apiClient: { tagWithdrawals: { events: vi.fn(), list: vi.fn(), detail: vi.fn(), decide: vi.fn() } } }));
+vi.mock('@/lib/api', () => ({ apiClient: { ticketRefunds: { events: vi.fn(), list: vi.fn(), detail: vi.fn(), decide: vi.fn() }, tagWithdrawals: { events: vi.fn(), list: vi.fn(), detail: vi.fn(), decide: vi.fn() } } }));
 const auth = vi.hoisted(() => ({ user: { _id: 'admin-1', isSuperAdmin: true, permissions: [] as string[], userType: undefined as 'vendor' | 'sub-user' | undefined } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: auth.user, isLoading: false }) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const writeClipboard = vi.fn();
 let row: TagWithdrawalRequest;
-function page() {
+function page(refunds = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(<QueryClientProvider client={client}><MemoryRouter><TagWithdrawalsPage /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MemoryRouter><TagWithdrawalsPage refunds={refunds} /></MemoryRouter></QueryClientProvider>);
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -231,4 +231,16 @@ it('allows the normal manual controls after a confirmed automatic handoff', asyn
   expect(await screen.findByText('Manual payout required')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Start processing' })).toBeTruthy();
   expect(screen.queryByText('Automatic MTN MoMo withdrawal')).toBeNull();
+});
+
+it('keeps ticket refunds in their own queue and shows the ticket code', async () => {
+  const claim = { ...row, tickets: [{ ticketId: 'ABCD2345', ticketType: 'General', amount: 12345 }], walletId: undefined, bandUid: undefined };
+  vi.mocked(apiClient.ticketRefunds.list).mockResolvedValue({ items: [claim], total: 1, page: 1 });
+  vi.mocked(apiClient.ticketRefunds.detail).mockResolvedValue(claim);
+  vi.mocked(apiClient.ticketRefunds.events).mockResolvedValue([]);
+  page(true);
+  fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+  expect(await screen.findByText(/Ticket ABCD2345/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Decline refund' })).toBeTruthy();
+  expect(apiClient.tagWithdrawals.list).not.toHaveBeenCalled();
 });

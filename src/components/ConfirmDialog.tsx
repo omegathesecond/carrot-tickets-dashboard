@@ -14,6 +14,8 @@ interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title?: string;
   description?: string;
+  children?: React.ReactNode;
+  confirmDisabled?: boolean;
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
@@ -30,6 +32,8 @@ export function ConfirmDialog({
   onOpenChange,
   title = 'Are you sure?',
   description = 'This action cannot be undone.',
+  children,
+  confirmDisabled,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   destructive = true,
@@ -46,6 +50,7 @@ export function ConfirmDialog({
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
             {cancelLabel}
@@ -53,7 +58,7 @@ export function ConfirmDialog({
           <Button
             variant={destructive ? 'destructive' : 'default'}
             onClick={onConfirm}
-            disabled={isLoading}
+            disabled={isLoading || confirmDisabled}
           >
             {isLoading ? 'Working…' : confirmLabel}
           </Button>
