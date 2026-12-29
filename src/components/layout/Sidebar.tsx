@@ -172,6 +172,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       show: hasPermission(user, TicketsPermission.VIEW_STATS),
     },
     {
+      name: 'Ticket refunds',
+      href: '/ticket-refunds',
+      icon: Banknote,
+      show: canViewTagWithdrawals(user),
+    },
+    {
       name: 'Tag withdrawals',
       href: '/tag-withdrawals',
       icon: Banknote,

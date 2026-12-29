@@ -1,6 +1,6 @@
 export type TagWithdrawalStatus = 'pending' | 'processing' | 'paid' | 'rejected';
 export interface TagWithdrawalRequest {
-  _id: string; eventId: string; walletId: string; eventName: string; bandUid: string;
+  _id: string; eventId: string; walletId?: string; eventName: string; bandUid?: string; tickets?: { ticketId: string; ticketType: string; amount: number }[];
   amount: number; feeAmount: number; payoutAmount: number; currency: 'SZL' | 'ZAR'; country: 'SZ' | 'ZA'; method: 'mobile_money' | 'bank_transfer';
   status: TagWithdrawalStatus; destinationSummary: string; processingBy?: string;
   automation?: 'yebopay_mtn'; disbursementId?: string; providerStatus?: string; processingError?: string;

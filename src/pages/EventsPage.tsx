@@ -640,7 +640,9 @@ function OrganizerEvents() {
               <Card key={event._id} className="hover:shadow-lg transition-shadow">
                 <EventCardContent event={event} eventFrom={eventFrom} searchQuery={searchQuery} isAdmin={isAdmin} />
                 <CardContent className="pt-0">
-                  <div className="flex gap-2">
+                  {event.status === 'cancelled' ? (
+                    <Link className="font-medium text-primary underline" to={`/events/${event._id}`}>View cancellation</Link>
+                  ) : <div className="flex gap-2">
                     {(() => {
                       const isPendingEvent = event.status === 'pending_approval';
                       // Pending event: organizers see a disabled marker; admins
@@ -699,8 +701,8 @@ function OrganizerEvents() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
-                  </div>
-                  {event.status !== 'published' && event.status !== 'pending_approval' && !hasTicketTypes && (
+                  </div>}
+                  {event.status === 'draft' && !hasTicketTypes && (
                     <div className="mt-2 space-y-1.5">
                       <p className="text-xs text-amber-700">
                         Create at least one ticket type before requesting to publish this event.

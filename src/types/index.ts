@@ -151,7 +151,8 @@ export interface Event {
   thumbnailUrl?: string;
   galleryImages?: string[];
   qrCodeUrl?: string;
-  status: 'draft' | 'pending_approval' | 'published' | 'cancelled' | 'completed';
+  status: 'draft' | 'pending_approval' | 'published' | 'ongoing' | 'cancelled' | 'completed';
+  cancellationReason?: string;
   // NFC closed-loop cashless event: attendees carry funded wristbands, vendors
   // charge them, cashiers top up + cash out. Gates the organizer Cashless tab.
   purchaseCharge?: CashlessFee | null;

@@ -36,6 +36,7 @@ import { EventMenuTab } from '@/components/EventMenuTab';
 import { EventCashlessSetting } from '@/components/cashless/EventCashlessSetting';
 import { EventVoteTab } from '@/components/EventVoteTab';
 import { EventShareEarnTab } from '@/components/EventShareEarnTab';
+import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ChannelsManager } from '@/components/community/ChannelsManager';
 import { AnnouncementComposer } from '@/components/community/AnnouncementComposer';
@@ -94,6 +95,8 @@ function OrganizerEventDetails() {
   // instead of hunting for it.
   const ticketTypesCardRef = useRef<HTMLDivElement | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
   const [unpublishConfirmOpen, setUnpublishConfirmOpen] = useState(false);
   const [currency, setCurrency] = useState<Currency>('SZL');
 
@@ -169,6 +172,18 @@ function OrganizerEventDetails() {
     },
     // Never swallow a failed publish/unpublish — surface it.
     onError: (error: any) => toast.error(error.message || 'Failed to update event'),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => apiClient.events.cancelEvent(id!, cancelReason.trim()),
+    onSuccess: () => {
+      setCancelOpen(false);
+      setCancelReason('');
+      queryClient.invalidateQueries({ queryKey: ['event', id] });
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      toast.success('Event cancelled');
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   // Organizer withdraws a pending_approval submission back to draft. Kept
@@ -457,6 +472,8 @@ function OrganizerEventDetails() {
   }
 
   const isPublished = event.status === 'published';
+  const cancelled = event.status === 'cancelled';
+  const canCancel = (isAdmin || user?.userType === 'vendor') && (isPublished || event.status === 'ongoing');
   const isPending = event.status === 'pending_approval';
   // Mirrors the server-side guard in EventService.publishEvent — an event
   // can't be submitted for approval (or published) with zero ticket types.
@@ -464,7 +481,7 @@ function OrganizerEventDetails() {
   const statusLabel =
     event.status === 'pending_approval' ? 'Waiting for Approval' : event.status;
   const statusVariant: 'default' | 'secondary' | 'destructive' =
-    isPublished ? 'default' : isPending ? 'secondary' : 'secondary';
+    cancelled ? 'destructive' : isPublished ? 'default' : 'secondary';
   const totalCapacity = event.capacity || event.ticketTypes.reduce((sum, tt) => sum + tt.quantity, 0);
   // Real tickets sold, wristband/tag batches excluded — falls back to the
   // persisted (inflated) counter only if the live figure isn't present yet.
@@ -531,7 +548,7 @@ function OrganizerEventDetails() {
   };
 
   const handleSharePublicLink = async () => {
-    const shareText = `Check out ${event.name} at ${event.venue} — get your tickets here:`;
+    const shareText = cancelled ? `${event.name} has been cancelled. View event and refund details:` : `Check out ${event.name} at ${event.venue} — get your tickets here:`;
     if (navigator.share) {
       try {
         await navigator.share({ title: event.name, text: shareText, url: eventShareUrl });
@@ -631,10 +648,17 @@ function OrganizerEventDetails() {
                 </p>
               )}
 
+              {cancelled && <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-950">
+                <p className="break-words">{event.cancellationReason}</p>
+                {event.ticketing !== 'external' && <p>Buyers can request refunds from My Tickets or the event page.</p>}
+                {canViewTagWithdrawals(user) && event.ticketing !== 'external' &&
+                  <Link className="inline-block font-semibold underline" to={`/ticket-refunds?eventId=${id}`}>Review ticket refunds →</Link>}
+              </div>}
               {/* Actions — a separate row from the event info above, with its own spacing */}
               <div className="flex flex-wrap gap-2 border-t pt-3">
                 {event.ticketing === 'carrot' && <SalesStatementDownload kind="event" id={id!} name={event.name} />}
-                {isPublished ? (
+                {canCancel && <Button variant="destructive" onClick={() => setCancelOpen(true)}>Cancel event</Button>}
+                {cancelled || event.status === 'completed' || event.status === 'ongoing' ? null : isPublished ? (
                   // Pull a live event back to draft. Organizers are blocked once
                   // tickets have sold; admins can override (handled server-side).
                   <Button
@@ -699,13 +723,13 @@ function OrganizerEventDetails() {
                     )}
                   </div>
                 )}
-                <Button
+                {!cancelled && <Button
                   variant="destructive"
                   onClick={() => setDeleteConfirmOpen(true)}
                   disabled={deleteMutation.isPending}
                 >
                   <Trash2 className="h-4 w-4 mr-2" /> Delete
-                </Button>
+                </Button>}
               </div>
             </div>
           </div>
@@ -1410,6 +1434,21 @@ function OrganizerEventDetails() {
           setDeleteConfirmOpen(false);
         }}
       />
+
+      <ConfirmDialog open={cancelOpen} onOpenChange={open => {
+        if (!cancelMutation.isPending) { setCancelOpen(open); if (!open) setCancelReason(''); }
+      }} title={`Cancel ${event.name}?`}
+        description={event.ticketing === 'external'
+          ? 'This permanently marks the event as cancelled. The external seller handles refunds.'
+          : 'This permanently stops ticket sales and entry. Each buyer can immediately request one refund for all their unused paid tickets. MTN MoMo refunds are sent automatically.'}
+        confirmLabel="Cancel event" cancelLabel="Keep event" confirmDisabled={!cancelReason.trim()}
+        isLoading={cancelMutation.isPending} onConfirm={() => cancelMutation.mutate()}>
+        <div className="space-y-2">
+          <Label htmlFor="cancel-reason">Public cancellation reason</Label>
+          <Textarea id="cancel-reason" value={cancelReason} onChange={e => setCancelReason(e.target.value)}
+            required maxLength={500} placeholder="Tell ticket holders why the event was cancelled." />
+        </div>
+      </ConfirmDialog>
 
       {/* Unpublish/withdraw confirmation. isPending only reaches here via the
           organizer's Withdraw button (admin sees "Approve & Publish" instead
