@@ -1440,7 +1440,7 @@ function OrganizerEventDetails() {
       }} title={`Cancel ${event.name}?`}
         description={event.ticketing === 'external'
           ? 'This permanently marks the event as cancelled. The external seller handles refunds.'
-          : 'This permanently stops ticket sales and entry. Each buyer can immediately request one refund for all their unused paid tickets. You’ll review requests before payment.'}
+          : 'This permanently stops ticket sales and entry. Each buyer can immediately request one refund for all their unused paid tickets. MTN MoMo refunds are sent automatically.'}
         confirmLabel="Cancel event" cancelLabel="Keep event" confirmDisabled={!cancelReason.trim()}
         isLoading={cancelMutation.isPending} onConfirm={() => cancelMutation.mutate()}>
         <div className="space-y-2">

@@ -846,13 +846,6 @@ export class ApiClient {
       return this.request<TicketSale>(`/tickets/sales/${id}`);
     },
 
-    refundTicket: async (ticketId: string, reason: string): Promise<TicketSale> => {
-      return this.request<TicketSale>(`/tickets/sales/${ticketId}/refund`, {
-        method: 'POST',
-        body: JSON.stringify({ reason }),
-      });
-    },
-
     /** Patch this ticket's own recipient (name/phone/email) — at least one
      *  field required. The ticket is the single source of truth for who it
      *  gets sent to; `sendTicket` reads whatever was last set here. */

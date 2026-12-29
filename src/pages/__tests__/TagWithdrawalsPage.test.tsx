@@ -233,7 +233,7 @@ it('allows the normal manual controls after a confirmed automatic handoff', asyn
   expect(screen.queryByText('Automatic MTN MoMo withdrawal')).toBeNull();
 });
 
-it('keeps ticket refunds in their own queue and shows the ticket code', async () => {
+async function openRefund() {
   const claim = { ...row, tickets: [{ ticketId: 'ABCD2345', ticketType: 'General', amount: 12345 }], walletId: undefined, bandUid: undefined };
   vi.mocked(apiClient.ticketRefunds.list).mockResolvedValue({ items: [claim], total: 1, page: 1 });
   vi.mocked(apiClient.ticketRefunds.detail).mockResolvedValue(claim);
@@ -241,6 +241,18 @@ it('keeps ticket refunds in their own queue and shows the ticket code', async ()
   page(true);
   fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
   expect(await screen.findByText(/Ticket ABCD2345/)).toBeTruthy();
+}
+
+it('keeps automatic ticket refunds read-only while MTN processes the payment', async () => {
+  row = { ...row, country: 'SZ', method: 'mobile_money', status: 'processing', automation: 'yebopay_mtn',
+    destinationSummary: 'MTN MoMo ••••2613', processingBy: 'yebopay', details: undefined };
+  await openRefund();
+  expect(screen.getByText('Automatic MTN MoMo refund')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Confirm paid|Decline refund|Start processing/ })).toBeNull();
+});
+
+it('keeps ticket refunds in their own queue and shows the ticket code', async () => {
+  await openRefund();
   expect(screen.getByRole('button', { name: 'Decline refund' })).toBeTruthy();
   expect(apiClient.tagWithdrawals.list).not.toHaveBeenCalled();
 });
