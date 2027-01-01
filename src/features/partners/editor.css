@@ -213,16 +213,6 @@
   object-fit: contain;
   border-radius: 8px;
 }
-.pe-choice {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-.pe-choice button {
-  flex-direction: column;
-  padding: 12px 4px;
-}
-.pe-choice small,
 .pe-pick small {
   display: block;
   font-weight: 400;
@@ -460,5 +450,29 @@
   .pe-preview {
     position: sticky;
     max-height: calc(100vh - 110px);
+  }
+}
+.pe-bar button.pe-use {
+  background: #bd4208;
+  color: white;
+  border-color: #bd4208;
+}
+.pe-panel .pe-fields > .pe-row:first-child:has(h2) {
+  justify-content: space-between;
+}
+@media (max-width: 650px) {
+  .pe-dialog .pe-bar {
+    gap: 8px;
+    padding: 10px;
+  }
+  .pe-dialog .pe-bar .pe-row {
+    gap: 5px;
+  }
+  .pe-dialog .pe-bar button {
+    padding: 6px 9px;
+  }
+  .pe-dialog .pe-bar .pe-row:has(.pe-use) {
+    width: 100%;
+    justify-content: space-between;
   }
 }

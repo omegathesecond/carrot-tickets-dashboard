@@ -782,3 +782,112 @@
     font-size: 13px;
   }
 }
+/* Each design supplies its own print motif when the organiser omits a photo. */
+.ps-site:is(
+    .ps-spotlight,
+    .ps-coast,
+    .ps-gallery,
+    .ps-playbill,
+    .ps-journal,
+    .ps-stadium,
+    .ps-boutique,
+    .ps-agenda
+  )
+  .ps-graphic
+  i,
+.ps-site:is(.ps-spotlight, .ps-coast, .ps-journal, .ps-stadium, .ps-agenda)
+  .ps-orbit
+  i {
+  display: none;
+}
+.ps-spotlight .ps-orbit,
+.ps-spotlight .ps-graphic {
+  background: repeating-radial-gradient(
+    circle at center,
+    currentColor 0 1px,
+    transparent 2px 10px
+  );
+  border-radius: 50%;
+  mask-image: radial-gradient(
+    circle,
+    transparent 22%,
+    #000 22.3% 66%,
+    transparent 66.3%
+  );
+}
+.ps-site.ps-spotlight .ps-orbit {
+  width: 40%;
+  inset-inline-end: -3%;
+}
+.ps-coast .ps-orbit,
+.ps-coast .ps-graphic {
+  background: repeating-radial-gradient(
+    ellipse 72% 45% at 60% 52%,
+    transparent 0 12px,
+    currentColor 13px 14px
+  );
+  transform: translateY(-50%) rotate(-20deg);
+}
+.ps-site.ps-coast .ps-orbit {
+  width: 72%;
+  opacity: 0.25;
+  inset-inline-end: -14%;
+}
+.ps-site.ps-agenda .ps-orbit,
+.ps-site.ps-studio .ps-graphic {
+  background: radial-gradient(circle, currentColor 1.4px, transparent 1.6px) 0
+    0/16px 16px;
+}
+.ps-agenda .ps-graphic {
+  display: none;
+}
+.ps-site.ps-stadium .ps-orbit,
+.ps-stadium .ps-graphic {
+  background: repeating-linear-gradient(
+    118deg,
+    currentColor 0 18px,
+    transparent 18px 27px
+  );
+}
+.ps-site.ps-journal .ps-orbit,
+.ps-journal .ps-graphic,
+.ps-playbill .ps-graphic {
+  background: repeating-linear-gradient(
+    65deg,
+    currentColor 0 1px,
+    transparent 1px 8px
+  );
+  border-radius: 50%;
+}
+.ps-gallery .ps-graphic,
+.ps-boutique .ps-graphic {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 16px currentColor,
+    inset 0 0 0 16px currentColor;
+  opacity: 0.12;
+}
+.ps-site:is(.ps-playbill, .ps-journal, .ps-boutique, .ps-coast) .ps-date {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-style: italic;
+}
+.ps-date {
+  position: relative;
+}
+.ps-site .ps-art:has(.ps-date) {
+  max-height: none;
+}
+.ps-site .ps-date b {
+  letter-spacing: -0.05em;
+}
+@container (max-width:700px) {
+  .ps-site.ps-spotlight .ps-orbit {
+    opacity: 0.16;
+    width: 58%;
+    inset-inline-end: -16%;
+  }
+  .ps-site.ps-coast .ps-orbit {
+    opacity: 0.13;
+  }
+}

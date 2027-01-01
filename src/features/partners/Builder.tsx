@@ -11,7 +11,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { toDataURL } from 'qrcode';
 import { apiClient } from '@/lib/api';
-import { blockNames, blocks, themes } from './themes';
+import { blockNames, blocks, themes, themeSettings } from './themes';
 import type { Design, Site } from './site';
 type Props = { draft: Design; update: (changes: Partial<Design>) => void };
 const options = [
@@ -20,28 +20,26 @@ const options = [
   ['corners', 'Corners', ['square', 'soft', 'round']],
   ['layout', 'Event layout', ['grid', 'list']],
 ] as const;
-export function ThemePanel({ draft, update }: Props) {
+export function ThemePanel({
+  draft,
+  update,
+  browse,
+}: Props & { browse: () => void }) {
   return (
     <>
       <div className="pe-row">
         <h2>Choose a theme</h2>
-        <small>{themes.length} designs</small>
+        <button onClick={browse}>
+          <Eye size={15} />
+          Try all {themes.length}
+        </button>
       </div>
       <div className="pe-gallery">
-        {themes.map(([template, name, caption, bg, accent, layout]) => (
+        {themes.map(([template, name, caption, bg, accent, layout], index) => (
           <button
             key={template}
             aria-pressed={draft.template === template}
-            onClick={() =>
-              update({
-                template,
-                accent,
-                font: 'theme',
-                background: 'theme',
-                layout: 'theme',
-                corners: 'theme',
-              })
-            }
+            onClick={() => update(themeSettings(themes[index]))}
           >
             <div
               aria-hidden="true"

@@ -1,6 +1,9 @@
+import { themes, themeSettings } from './themes';
 import { ThemePanel, Sections, Availability, ShareKit } from './Builder';
 import { useEffect, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   ArrowDown,
   ArrowUp,
   Check,
@@ -171,6 +174,14 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [trying, setTrying] = useState<number | null>(null);
+  const closePreview = () => {
+    setExpanded(false);
+    setTrying(null);
+  };
+  const sample = trying === null ? null : themes[trying];
+  const compare = (by: number) =>
+    setTrying((i) => ((i ?? 0) + by + themes.length) % themes.length);
   const dirty =
     !site ||
     JSON.stringify(site.draft) !== JSON.stringify(draft) ||
@@ -356,9 +367,9 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
             : dirty
               ? 'Save your changes before publishing.'
               : '';
-  const preview = (
+  const preview = (design: Design) => (
     <div className={mobile ? 'pe-phone' : ''}>
-      <Storefront design={draft} events={selected} />
+      <Storefront design={design} events={selected} />
     </div>
   );
   const devices = (
@@ -416,7 +427,7 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
           >
             <Redo2 size={16} />
           </button>
-          <button onClick={() => setExpanded(true)}>
+          <button disabled={!!busy} onClick={() => setExpanded(true)}>
             <Eye size={16} /> Preview
           </button>
           <button disabled={!!busy || !dirty} onClick={() => run('save')}>
@@ -612,7 +623,17 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                 <button onClick={() => setTab(1)}>Choose a theme →</button>
               </>
             )}
-            {tab === 1 && <ThemePanel {...{ draft, update }} />}
+            {tab === 1 && (
+              <ThemePanel
+                {...{ draft, update }}
+                browse={() => {
+                  setTrying(
+                    themes.findIndex(([key]) => key === draft.template),
+                  );
+                  setExpanded(true);
+                }}
+              />
+            )}
             {tab === 2 && <Sections {...{ draft, update }} />}
             {tab === 3 && (
               <>
@@ -710,7 +731,7 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
             <span>Live preview</span>
             {devices}
           </div>
-          {preview}
+          {preview(draft)}
         </div>
       </div>
       {expanded && (
@@ -718,16 +739,40 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
           ref={(el) => {
             if (el && !el.open) el.showModal();
           }}
-          onClose={() => setExpanded(false)}
+          onClose={closePreview}
           className="pe-dialog"
         >
           <div className="pe-bar">
-            Preview · Links disabled {devices}
-            <button onClick={() => setExpanded(false)}>
+            {sample ? (
+              <div className="pe-row">
+                <button aria-label="Previous theme" onClick={() => compare(-1)}>
+                  <ChevronLeft size={16} />
+                </button>
+                <span aria-live="polite">
+                  {sample[1]} · {trying! + 1}/{themes.length}
+                </span>
+                <button aria-label="Next theme" onClick={() => compare(1)}>
+                  <ChevronRight size={16} />
+                </button>
+                <button
+                  className="pe-use"
+                  onClick={() => {
+                    update(themeSettings(sample));
+                    closePreview();
+                  }}
+                >
+                  Use theme
+                </button>
+              </div>
+            ) : (
+              <span>Preview · Links disabled</span>
+            )}{' '}
+            {devices}
+            <button onClick={closePreview}>
               Close <X size={16} />
             </button>
           </div>
-          {preview}
+          {preview(sample ? { ...draft, ...themeSettings(sample) } : draft)}
         </dialog>
       )}
     </div>

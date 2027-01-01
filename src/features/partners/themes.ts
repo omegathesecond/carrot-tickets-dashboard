@@ -21,3 +21,20 @@ export const blockNames: Record<Block, string> = {
   faq: 'Common questions',
   contact: 'Contact & social links',
 };
+
+export function themeSettings([
+  template,
+  ,
+  ,
+  ,
+  accent,
+]: (typeof themes)[number]) {
+  return {
+    template,
+    accent,
+    font: 'theme',
+    background: 'theme',
+    layout: 'theme',
+    corners: 'theme',
+  } as const;
+}
