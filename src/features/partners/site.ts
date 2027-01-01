@@ -151,6 +151,7 @@ export type Site = {
 };
 export type Workspace = {
   host: string;
+  target: string;
   prefix: string;
   buyer: string;
   events: Listing[];

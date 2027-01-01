@@ -709,7 +709,7 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                     <strong>TXT · _carrot.{domain}</strong>
                     <code>{site.challenge}</code>
                     <strong>CNAME · {domain}</strong>
-                    <code>{data.host}</code>
+                    <code>{data.target}</code>
                     {site.verified ? (
                       <>
                         <p>Ownership verified</p>

@@ -1,6 +1,6 @@
-# Partner site builder on dev
+# Partner site builder
 
-Open [Partner site](https://carrot-tickets-admin-dev.pages.dev/partners) as the organiser owner. The same page on dev-manage.carrottickets.com requires Cloudflare Access.
+Open [Partner site in production](https://manage.carrottickets.com/partners) or [Partner site on dev](https://carrot-tickets-admin-dev.pages.dev/partners) as the organiser owner. The same page on dev-manage.carrottickets.com requires Cloudflare Access.
 
 ## Building a site
 
@@ -13,12 +13,17 @@ Open [Partner site](https://carrot-tickets-admin-dev.pages.dev/partners) as the 
 
 ## Domain activation
 
-The share link uses https://carrot-partners-dev.pages.dev/p/your-name immediately after publication. The editor requests dev-p-your-name.carrottickets.com automatically on publish. Check & activate retries a pending or interrupted setup. A matching DNS record is reused. Conflicting records stop activation.
+Publishing makes the share link available and starts address activation. Production uses https://partners.carrottickets.com/p/your-name and p-your-name.carrottickets.com. Dev uses https://carrot-partners-dev.pages.dev/p/your-name and dev-p-your-name.carrottickets.com. Check & activate retries a pending or interrupted setup. A matching DNS record is reused. Conflicting records stop activation.
 
 For a partner-owned subdomain, enter the hostname, save, then add the displayed TXT and DNS-only CNAME at the partner's DNS provider. Verify domain and publish. For a published site verification starts activation immediately. Leave both records in place. Check the actual HTTPS address before sharing. Replacing a verified name disconnects it on save. Coordinate cleanup of retired Pages associations with the owner. Never delete third-party DNS records.
 
 ## Operations
 
-The API uses the dev Cloud Build configuration. Hosting is restricted to the dev project. The contracts Cloudflare credential is server-side only. Deploy the API before the editor. The dashboard dev branch builds on carrot-tickets-admin-dev. Build the public renderer with npm run build:partners and deploy dist-partners to carrot-partners-dev on branch dev. The worker allows public lookups and ticket handoffs to the dev buyer host only.
+Deploy the API before the editor. Keep the contracts Cloudflare credential on the server. The root of each public site displays the theme gallery with sample events.
 
-Check Cloud Run traffic, the dashboard and the storefront deployments separately. Test draft isolation, ordering, filters, domain verification, ticket redirects and unpublishing. Restore previous dev deployments if rollback is needed. Preserve partner records.
+| Environment | Dashboard project | Storefront build | Upload dist-partners to | Branch |
+| --- | --- | --- | --- | --- |
+| Production | keshless-tickets-admin | `npm run build:partners` | carrot-partners | main |
+| Dev | carrot-tickets-admin-dev | `npm run build:partners -- --mode development` | carrot-partners-dev | dev |
+
+Check Cloud Run traffic, the dashboard and the storefront deployments separately. Test draft isolation, ordering, filters, domain verification, ticket redirects and unpublishing. Restore previous deployments if rollback is needed. Preserve partner records.

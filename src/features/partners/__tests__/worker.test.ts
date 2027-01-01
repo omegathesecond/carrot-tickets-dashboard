@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import worker from '../../../../storefront/public/_worker.js';
+import { partnerWorker } from '../../../../storefront/worker.js';
+import { environments } from '../../../../storefront/environments.js';
+const worker = partnerWorker(environments.development);
 const root = 'https://carrot-partners-dev.pages.dev/p/weekend';
 const env = {
   ASSETS: {
@@ -48,4 +50,41 @@ it('rejects checkout redirects to a different origin', async () => {
     ),
   );
   expect((await get(root + '/go/' + id)).status).toBe(502);
+});
+
+it.each([environments.development, environments.production])(
+  'allows only matching checkout and origin for $root',
+  async (config) => {
+    const id = 'a'.repeat(24),
+      url = config.buyer + '/event/' + id;
+    vi.stubGlobal(
+      'fetch',
+      upstream.mockResolvedValue(Response.json({ data: { url } })),
+    );
+    const response = await partnerWorker(config).fetch(
+      new Request('https://' + config.root + '/p/weekend/go/' + id),
+      env,
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe(url);
+    expect(upstream.mock.calls[0][0]).toBe(
+      config.api + '/go/' + id + '?host=' + config.root + '&slug=weekend',
+    );
+  },
+);
+it('fails closed for dev ticket links on production', async () => {
+  const id = 'b'.repeat(24);
+  vi.stubGlobal(
+    'fetch',
+    upstream.mockResolvedValue(
+      Response.json({
+        data: { url: environments.development.buyer + '/event/' + id },
+      }),
+    ),
+  );
+  const response = await partnerWorker(environments.production).fetch(
+    new Request('https://p-sunset.carrottickets.com/go/' + id),
+    env,
+  );
+  expect(response.status).toBe(502);
 });
