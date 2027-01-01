@@ -25,7 +25,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={window.location.pathname.replace(/\/$/, '') === '/partners' ? '/login?partner=1' : '/login'} replace />;
   }
 
   return <>{children}</>;

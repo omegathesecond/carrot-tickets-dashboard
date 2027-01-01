@@ -1,0 +1,144 @@
+.pg {
+  display: flex;
+  height: 100dvh;
+  color: #172333;
+  background: white;
+  font: 14px system-ui;
+}
+.pg aside {
+  overflow: auto;
+  flex: 0 0 216px;
+  padding: 20px;
+}
+.pg-brand {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #b94715;
+  text-transform: uppercase;
+}
+.pg aside h1 {
+  font-size: 23px;
+  letter-spacing: -0.045em;
+  margin: 6px 0 18px;
+}
+.pg-options {
+  display: grid;
+  gap: 4px;
+}
+.pg-options button,
+.pg-controls :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: white;
+  padding: 9px;
+  font: 600 14px system-ui;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.pg-options i {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #0001;
+}
+.pg-controls a {
+  background: #b23e0a;
+  color: white;
+  text-decoration: none;
+  padding-inline: 14px;
+}
+.pg-options small {
+  display: block;
+  color: #546070;
+  font-weight: 400;
+}
+.pg-stage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  background: #ebedf0;
+}
+.pg-options button:hover,
+.pg-controls button:hover {
+  background: #f4f5f6;
+}
+.pg :is(.pg-options, .pg-controls) button[aria-pressed='true'] {
+  background: #fff1e7;
+  border-color: #da682b;
+  color: #912e00;
+}
+.pg-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 18px;
+  background: white;
+  flex-wrap: wrap;
+}
+.pg-controls strong {
+  font-size: 16px;
+  margin-inline-end: auto;
+}
+.pg-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: 10px;
+}
+.pg-controls input {
+  border: 0;
+  padding: 0;
+  width: 32px;
+  background: transparent;
+}
+.pg-view {
+  overflow: auto;
+  padding: 16px;
+}
+@media (max-width: 780px) {
+  .pg {
+    flex-direction: column;
+  }
+  .pg aside {
+    flex: none;
+    padding: 8px;
+  }
+  .pg aside h1,
+  .pg-controls button,
+  .pg-brand {
+    display: none;
+  }
+  .pg-options {
+    display: flex;
+    overflow: auto;
+  }
+  .pg-options button {
+    white-space: nowrap;
+  }
+  .pg-controls {
+    padding: 8px;
+  }
+  .pg-controls strong {
+    font-size: 13px;
+  }
+  .pg-controls label {
+    margin: 0;
+  }
+  .pg-controls a {
+    font-size: 13px;
+    gap: 2px;
+    padding: 9px;
+  }
+  .pg-stage {
+    min-height: 0;
+  }
+  .pg-view {
+    padding: 0;
+  }
+}

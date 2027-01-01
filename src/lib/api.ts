@@ -154,6 +154,21 @@ export class ApiClient {
     return refreshToken;
   }
 
+  partnerSite = {
+    availability: (slug:string) => this.request<{slug:string;available:boolean}>('/tickets/partner-site/availability?'+new URLSearchParams({slug})),
+    connect: (kind:'platform'|'custom',revision:number) => this.request<{name:string;active:boolean}>('/tickets/partner-site/connect/'+kind,{method:'POST',body:JSON.stringify({revision})}),
+    read: () => this.request<import('@/features/partners/site').Workspace>('/tickets/partner-site'),
+    save: (body: {draft: import('@/features/partners/site').Design; domain: string; slug: string; revision: number}) =>
+      this.request<Omit<import('@/features/partners/site').Workspace, 'events'>>('/tickets/partner-site', {method:'PUT',body:JSON.stringify(body)}),
+    act: (action: 'publish'|'pause'|'verify', revision: number) =>
+      this.request<Omit<import('@/features/partners/site').Workspace, 'events'>>('/tickets/partner-site/'+action, {method:'POST',body:JSON.stringify({revision})}),
+    image: (image: File) => {
+      const body = new FormData();
+      body.append('image',image);
+      return this.request<{url:string}>('/tickets/partner-site/image',{method:'POST',body});
+    },
+  };
+
   growthWallet = {
     searchEvents: (search: string, page: number) => this.request<{events: GrowthSearchEvent[]; page: number; hasMore: boolean}>(`/tickets/growth-wallet/admin/events?${new URLSearchParams({search, page: String(page)})}`),
     getReportingPreferences: () => this.request<{preferences: GrowthReportingPreferences | null}>('/tickets/growth-wallet/reporting-preferences'),
