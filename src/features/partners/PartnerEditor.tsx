@@ -1,3 +1,4 @@
+import { ThemePanel, Sections, Availability, ShareKit } from './Builder';
 import { useEffect, useState } from 'react';
 import {
   ArrowDown,
@@ -7,7 +8,12 @@ import {
   Eye,
   Globe2,
   Palette,
-  Languages,
+  Layers,
+  Store,
+  Monitor,
+  Smartphone,
+  Undo2,
+  Redo2,
   CalendarDays,
   X,
   ImagePlus,
@@ -17,7 +23,7 @@ import { COUNTRIES } from '@/lib/countries';
 import { apiClient } from '@/lib/api';
 import { Storefront } from './Storefront';
 import {
-  languages,
+  type Site,
   selectEvents,
   type Language,
   type Design,
@@ -29,9 +35,10 @@ import './editor.css';
 
 const api = apiClient.partnerSite;
 const tabs = [
-  ['Design', Palette],
+  ['Brand', Store],
+  ['Themes', Palette],
+  ['Sections', Layers],
   ['Events', CalendarDays],
-  ['Languages', Languages],
   ['Domains', Globe2],
 ] as const;
 const zones = Array.from(
@@ -43,11 +50,6 @@ const zones = Array.from(
     ...Intl.supportedValuesOf('timeZone'),
   ]),
 );
-const templates = [
-  ['poster', 'Poster', 'Bold & dark'],
-  ['journal', 'Journal', 'Editorial'],
-  ['agenda', 'Agenda', 'Compact list'],
-] as const;
 const blank = (language: Language): Copy => ({
   language,
   headline: '',
@@ -109,7 +111,61 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
   const [draft, setDraft] = useState(site?.draft ?? initial(brand));
   const [slug, setSlug] = useState(site?.slug ?? '');
   const [domain, setDomain] = useState(site?.domain ?? '');
-  const [language, setLanguage] = useState(draft.translations[0].language);
+  const [mobile, setMobile] = useState(false);
+  const [past, setPast] = useState<Design[]>([]);
+  const [future, setFuture] = useState<Design[]>([]);
+  const [hosts, setHosts] = useState<Record<string, boolean>>({});
+  const publishedUrl = site?.publishedAt
+    ? 'https://' +
+      (site.verified && hosts[site.domain]
+        ? site.domain
+        : hosts[site.subdomain]
+          ? site.subdomain
+          : data.host + '/p/' + site.slug)
+    : '';
+  async function activate(target: Site, kind: 'platform' | 'custom') {
+    const host = kind === 'platform' ? target.subdomain : target.domain;
+    setHosts((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).filter(([name]) => name !== host),
+      ),
+    );
+    const result = await api.connect(kind, target.revision);
+    setHosts((prev) => ({ ...prev, [result.name]: result.active }));
+    return result.active;
+  }
+  async function retry(kind: 'platform' | 'custom') {
+    if (!site) return;
+    setBusy('connect');
+    setFeedback('');
+    setError('');
+    try {
+      setFeedback(
+        (await activate(site, kind))
+          ? 'HTTPS is active.'
+          : 'HTTPS is pending. Check again shortly.',
+      );
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy('');
+    }
+  }
+  function address(host: string, kind: 'platform' | 'custom') {
+    if (!site?.publishedAt) return <p>Publishes with your site.</p>;
+    return (
+      <div className="pe-row">
+        {hosts[host] === true ? (
+          <a href={'https://' + host} target="_blank" rel="noopener noreferrer">
+            HTTPS active ↗
+          </a>
+        ) : hosts[host] === false ? (
+          <span>HTTPS pending</span>
+        ) : null}
+        <button onClick={() => retry(kind)}>Check &amp; activate</button>
+      </div>
+    );
+  }
   const [tab, setTab] = useState(0);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -123,12 +179,34 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
   const selected = draft.eventIds.flatMap(
     (id) => data.events.find((e) => e.id === id) ?? [],
   );
-  const copy = draft.translations.find((t) => t.language === language)!;
-  const update = (fields: Partial<Design>) => {
-    setDraft({ ...draft, ...fields });
+  const copy = draft.translations[0];
+  useEffect(() => {
+    if (!dirty || (!site && !slug && !past.length)) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, site, slug, past.length]);
+  function step(undo: boolean) {
+    const stack = undo ? past : future;
+    if (!stack.length) return;
+    (undo ? setPast : setFuture)(stack.slice(0, -1));
+    (undo ? setFuture : setPast)((items) => [...items, draft]);
+    setDraft(stack.at(-1)!);
+    setFeedback('');
+    setError('');
+  }
+  const editDesign = (next: Design) => {
+    setPast((items) => [...items.slice(-49), draft]);
+    setFuture([]);
+    setDraft(next);
     setFeedback('');
     setError('');
   };
+  const update = (fields: Partial<Design>) =>
+    editDesign({ ...draft, ...fields });
   const editCopy = (fields: Partial<Copy>) =>
     update({
       translations: draft.translations.map((t) =>
@@ -152,6 +230,14 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
       setError(
         'Enter a brand name and a 3–40 character site address starting with a letter. Use lowercase letters, digits and interior hyphens.',
       );
+      return;
+    }
+    if (
+      action === 'save' &&
+      copy.faq?.some((item) => !item.question.trim() || !item.answer.trim())
+    ) {
+      setTab(2);
+      setError('Complete each question and answer or remove the empty entry.');
       return;
     }
     if (
@@ -198,16 +284,46 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
         setDraft(updated.draft);
         setSlug(updated.slug);
         setDomain(updated.domain);
+        if (updated.domain !== site?.domain)
+          setHosts((prev) => ({
+            [updated.subdomain]: prev[updated.subdomain],
+          }));
       }
-      setFeedback(
-        {
-          save: 'Draft saved. Publish when you are ready.',
-          publish: 'Site published. Use Open site to check it.',
-          pause: 'Your site is offline.',
-          verify:
-            'Domain verified. HTTPS activation is a separate hosting step.',
-        }[action],
-      );
+      if (
+        action === 'publish' ||
+        (action === 'verify' && updated.publishedAt)
+      ) {
+        setTab(4);
+        const kinds: ('platform' | 'custom')[] =
+          action === 'publish' ? ['platform'] : [];
+        if (updated.verified) kinds.push('custom');
+        const results = await Promise.allSettled(
+          kinds.map((kind) => activate(updated, kind)),
+        );
+        const failed = results.flatMap((result, i) =>
+          result.status === 'rejected'
+            ? [
+                (kinds[i] === 'platform' ? 'Subdomain' : 'Custom domain') +
+                  ' — ' +
+                  message(result.reason),
+              ]
+            : [],
+        );
+        if (failed.length) setError('Site published. ' + failed.join(' '));
+        setFeedback(
+          results.every((r) => r.status === 'fulfilled' && r.value)
+            ? 'Site published. HTTPS active.'
+            : 'Site published. Use the share link while activation finishes.',
+        );
+      } else {
+        setFeedback(
+          action === 'save'
+            ? 'Draft saved. Publish when you are ready.'
+            : action === 'pause'
+              ? 'Your site is offline.'
+              : 'Ownership verified. Publish to activate HTTPS.',
+        );
+      }
     } catch (e) {
       setError(message(e));
     } finally {
@@ -228,35 +344,48 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
       setBusy('');
     }
   }
-  const missing = draft.translations.find((t) => !t.headline.trim());
-  const review = !selected.length
-    ? 'Choose at least one event.'
-    : missing
-      ? 'Add a headline in ' + languages[missing.language][0] + '.'
-      : dirty
-        ? 'Save your changes before publishing.'
-        : '';
+  const review =
+    selected.length !== draft.eventIds.length
+      ? 'Remove unavailable events in Events.'
+      : !selected.length
+        ? 'Choose at least one event.'
+        : draft.hideSoldOut && selected.every((e) => e.soldOut)
+          ? 'All events are hidden.'
+          : !copy.headline.trim()
+            ? 'Add a headline in Brand.'
+            : dirty
+              ? 'Save your changes before publishing.'
+              : '';
   const preview = (
-    <Storefront
-      design={{
-        ...draft,
-        brand: draft.brand || 'Your brand',
-        translations: draft.translations.map((t) => ({
-          ...t,
-          headline: t.headline || languages[t.language][1],
-        })),
-      }}
-      language={language}
-      events={selected}
-      onLanguage={setLanguage}
-    />
+    <div className={mobile ? 'pe-phone' : ''}>
+      <Storefront design={draft} events={selected} />
+    </div>
+  );
+  const devices = (
+    <div className="pe-row">
+      {(
+        [
+          ['Desktop', Monitor],
+          ['Phone', Smartphone],
+        ] as const
+      ).map(([label, Icon], i) => (
+        <button
+          key={label}
+          aria-label={label + ' preview'}
+          aria-pressed={mobile === !!i}
+          onClick={() => setMobile(!!i)}
+        >
+          <Icon size={16} />
+        </button>
+      ))}
+    </div>
   );
   return (
     <div className="pe">
       <div className="pe-top">
         <div>
           <div className="pe-caption">Partner programme</div>
-          <h1>Partner site</h1>
+          <h1>Site builder</h1>
           <p>
             {site?.publishedAt
               ? changes
@@ -269,14 +398,24 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
         </div>
         <div className="pe-actions">
           {site?.publishedAt && (
-            <a
-              target="_blank"
-              rel="noopener noreferrer"
-              href={'https://' + data.host + '/p/' + site.slug}
-            >
+            <a target="_blank" rel="noopener noreferrer" href={publishedUrl}>
               Open site <ExternalLink size={15} />
             </a>
           )}
+          <button
+            aria-label="Undo design edit"
+            disabled={!!busy || !past.length}
+            onClick={() => step(true)}
+          >
+            <Undo2 size={16} />
+          </button>
+          <button
+            aria-label="Redo design edit"
+            disabled={!!busy || !future.length}
+            onClick={() => step(false)}
+          >
+            <Redo2 size={16} />
+          </button>
           <button onClick={() => setExpanded(true)}>
             <Eye size={16} /> Preview
           </button>
@@ -303,6 +442,22 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
           <span>
             <b>{selected.length}</b> events
           </span>
+          {site.live && changes && (
+            <button
+              disabled={!!busy}
+              onClick={() => {
+                if (
+                  confirm(
+                    'Replace the editor contents with the published design? Save to keep it as your draft.',
+                  )
+                ) {
+                  editDesign(site.live!);
+                }
+              }}
+            >
+              Restore published design
+            </button>
+          )}
           {site.publishedAt && (
             <button disabled={!!busy} onClick={() => run('pause')}>
               Unpublish
@@ -325,7 +480,15 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
               <button
                 key={name}
                 aria-pressed={i === tab}
-                onClick={() => setTab(i)}
+                onClick={() => {
+                  setTab(i);
+                  if (
+                    i === 4 &&
+                    site?.publishedAt &&
+                    hosts[site.subdomain] === undefined
+                  )
+                    void retry('platform');
+                }}
               >
                 <Icon size={18} />
                 {name}
@@ -335,7 +498,7 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
           <div className="pe-fields">
             {tab === 0 && (
               <>
-                <h2>Brand & style</h2>
+                <h2>Brand & address</h2>
                 <label>
                   Site name
                   <input
@@ -359,11 +522,11 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                   {data.prefix}
                   {slug || 'your-brand'}.carrottickets.com
                   <br />
-                  Your site address is reserved on first save. See Domains for
-                  activation.
+                  Your address is permanent after the first save.
                 </p>
+                {!site && <Availability slug={slug} />}
                 <label>
-                  Headline · {languages[language][0]}
+                  Headline
                   <input
                     dir="auto"
                     value={copy.headline}
@@ -382,29 +545,14 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                     onChange={(e) => editCopy({ intro: e.target.value })}
                   />
                 </label>
-                <h3>Template</h3>
-                <div className="pe-choice">
-                  {templates.map(([key, title, caption]) => (
-                    <button
-                      aria-pressed={draft.template === key}
-                      key={key}
-                      onClick={() => update({ template: key })}
-                    >
-                      <strong>{title}</strong>
-                      <small>{caption}</small>
-                    </button>
-                  ))}
-                </div>
                 <label>
-                  Accent colour
-                  <div className="pe-row">
-                    <input
-                      type="color"
-                      value={draft.accent}
-                      onChange={(e) => update({ accent: e.target.value })}
-                    />
-                    <code>{draft.accent}</code>
-                  </div>
+                  Announcement bar
+                  <input
+                    maxLength={140}
+                    placeholder="Optional message at the top of your site"
+                    value={copy.banner ?? ''}
+                    onChange={(e) => editCopy({ banner: e.target.value })}
+                  />
                 </label>
                 {(['logo', 'cover'] as const).map((key) => (
                   <div key={key} className="pe-row">
@@ -437,19 +585,6 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                   PNG, JPG or WebP up to 5 MB. A wide photograph works best for
                   the cover.
                 </p>
-                <button onClick={() => setTab(1)}>Choose events →</button>
-              </>
-            )}
-            {tab === 1 && (
-              <EventChooser
-                events={data.events}
-                ids={draft.eventIds}
-                change={(ids) => setDraft(selectEvents(draft, ids))}
-              />
-            )}
-            {tab === 2 && (
-              <>
-                <h2>Localisation</h2>
                 <label>
                   Audience country
                   <select
@@ -474,103 +609,24 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                     ))}
                   </select>
                 </label>
-                <p>
-                  Dates use this time zone. Prices keep the event’s original
-                  currency.
-                </p>
-                <h3>Languages</h3>
-                <p>
-                  Visitors see a matching browser language or your default.
-                  Write your own translated copy below. Event names and checkout
-                  stay with Carrot.
-                </p>
-                <div className="pe-row">
-                  {draft.translations.map((t, i) => (
-                    <button
-                      key={t.language}
-                      aria-pressed={t === copy}
-                      onClick={() => setLanguage(t.language)}
-                    >
-                      {languages[t.language][0]}
-                      {!i && ' · default'}
-                    </button>
-                  ))}
-                </div>
-                <select
-                  aria-label="Add language"
-                  value=""
-                  onChange={(e) => {
-                    const l = e.target.value as Language;
-                    update({ translations: [...draft.translations, blank(l)] });
-                    setLanguage(l);
-                  }}
-                >
-                  <option value="" disabled>
-                    Add language…
-                  </option>
-                  {Object.keys(languages)
-                    .filter(
-                      (l) => !draft.translations.some((t) => t.language === l),
-                    )
-                    .map((l) => (
-                      <option key={l} value={l}>
-                        {languages[l][0]}
-                      </option>
-                    ))}
-                </select>
-                {draft.translations[0] !== copy && (
-                  <div className="pe-row">
-                    <button
-                      onClick={() =>
-                        update({
-                          translations: [
-                            copy,
-                            ...draft.translations.filter((t) => t !== copy),
-                          ],
-                        })
-                      }
-                    >
-                      Make default
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (confirm('Remove this language and its copy?')) {
-                          setLanguage(draft.translations[0].language);
-                          update({
-                            translations: draft.translations.filter(
-                              (t) => t !== copy,
-                            ),
-                          });
-                        }
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
+                <button onClick={() => setTab(1)}>Choose a theme →</button>
+              </>
+            )}
+            {tab === 1 && <ThemePanel {...{ draft, update }} />}
+            {tab === 2 && <Sections {...{ draft, update }} />}
+            {tab === 3 && (
+              <>
+                <EventChooser
+                  events={data.events}
+                  ids={draft.eventIds}
+                  change={(ids) => update(selectEvents(draft, ids))}
+                />
+                {selected.length > 0 && (
+                  <h3>Event notes &amp; ticket clicks</h3>
                 )}
-                <h3>{languages[language][0]}</h3>
-                <label>
-                  Headline
-                  <input
-                    dir="auto"
-                    value={copy.headline}
-                    maxLength={100}
-                    onChange={(e) => editCopy({ headline: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Introduction
-                  <textarea
-                    dir="auto"
-                    value={copy.intro}
-                    maxLength={420}
-                    rows={3}
-                    onChange={(e) => editCopy({ intro: e.target.value })}
-                  />
-                </label>
                 {selected.map((e) => (
                   <label key={e.id}>
-                    {e.name}
+                    {e.name} · {site?.eventClicks?.[e.id] ?? 0} clicks
                     <textarea
                       dir="auto"
                       rows={2}
@@ -585,22 +641,28 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                 ))}
               </>
             )}
-            {tab === 3 && (
+            {tab === 4 && (
               <>
                 <h2>Site addresses</h2>
                 <h3>Share link</h3>
                 <code>
-                  https://{data.host}/p/{slug || 'your-brand'}
+                  {publishedUrl ||
+                    'https://' + data.host + '/p/' + (slug || 'your-brand')}
                 </code>
-                <p>Available as soon as you publish.</p>
+                {publishedUrl && site ? (
+                  <ShareKit key={publishedUrl} url={publishedUrl} site={site} />
+                ) : (
+                  <p>Available as soon as you publish.</p>
+                )}
                 <h3>Carrot subdomain</h3>
                 <code>
                   {site?.subdomain ??
                     data.prefix + (slug || 'your-brand') + '.carrottickets.com'}
                 </code>
+                {address(site?.subdomain ?? '', 'platform')}
                 <p>
-                  Carrot activates DNS and HTTPS after publication. Use the
-                  share link until your subdomain opens.
+                  Publishing starts HTTPS setup. You can check progress or retry
+                  here.
                 </p>
                 <label>
                   Your own domain
@@ -628,10 +690,10 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
                     <strong>CNAME · {domain}</strong>
                     <code>{data.host}</code>
                     {site.verified ? (
-                      <p>
-                        Ownership verified. Carrot must finish HTTPS activation
-                        before you share this address.
-                      </p>
+                      <>
+                        <p>Ownership verified</p>
+                        {address(domain, 'custom')}
+                      </>
                     ) : (
                       <button onClick={() => run('verify')}>
                         Verify domain
@@ -646,9 +708,7 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
         <div className="pe-preview">
           <div className="pe-bar">
             <span>Live preview</span>
-            <span>
-              {languages[language][0]} · {draft.country}
-            </span>
+            {devices}
           </div>
           {preview}
         </div>
@@ -662,7 +722,7 @@ function Editor({ data, brand }: { data: Workspace; brand: string }) {
           className="pe-dialog"
         >
           <div className="pe-bar">
-            Preview · Ticket links disabled
+            Preview · Links disabled {devices}
             <button onClick={() => setExpanded(false)}>
               Close <X size={16} />
             </button>
@@ -704,6 +764,15 @@ function EventChooser({
         Set the order below. Only published events still running or coming up
         can appear.
       </p>
+      {ids.some((id) => !events.some((e) => e.id === id)) && (
+        <button
+          onClick={() =>
+            change(ids.filter((id) => events.some((e) => e.id === id)))
+          }
+        >
+          Remove all unavailable events
+        </button>
+      )}
       {ids.map((id, i) => {
         const e = events.find((item) => item.id === id);
         return (

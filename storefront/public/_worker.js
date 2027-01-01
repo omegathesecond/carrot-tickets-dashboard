@@ -24,13 +24,6 @@ export default {
     );
     if (!route || Boolean(route[1]) !== (url.hostname === root))
       return error('Site not found', 404);
-    if (!route[2]) {
-      const page = await env.ASSETS.fetch(new URL('/', url));
-      return new Response(page.body, {
-        status: page.status,
-        headers: { ...headers, 'content-type': 'text/html; charset=utf-8' },
-      });
-    }
     const query = new URLSearchParams({ host: url.hostname });
     if (route[1]) query.set('slug', route[1]);
     const click = route[3];
@@ -48,11 +41,53 @@ export default {
             : 'Unable to load events.',
           response.status,
         );
-      if (!click)
+      if (route[2] === 'site.json')
         return new Response(response.body, {
           headers: { ...headers, 'content-type': 'application/json' },
         });
       const { data } = await response.json();
+      if (!click) {
+        const page = await env.ASSETS.fetch(new URL('/', url));
+        if (!page.ok) throw Error('Missing storefront shell');
+        const { design } = data;
+        const copy = design.translations[0];
+        const escape = (value) =>
+          value
+            .replaceAll('&', '&amp;')
+            .replaceAll('"', '&quot;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;');
+        const title = escape(design.brand + ' · ' + copy.headline);
+        const description = escape(copy.intro || copy.headline);
+        const image =
+          design.cover ||
+          design.logo ||
+          data.events.find((e) => e.poster)?.poster;
+        const meta =
+          '<title>' +
+          title +
+          '</title><meta property="og:title" content="' +
+          title +
+          '"><meta name="description" content="' +
+          description +
+          '"><meta property="og:description" content="' +
+          description +
+          '">' +
+          (image
+            ? '<meta property="og:image" content="' + escape(image) + '">'
+            : '');
+        // Inert JSON, escaped before insertion to prevent closing the script tag.
+        const payload =
+          '<script type="application/json" id="site-data">' +
+          JSON.stringify(data).replaceAll('<', '\\u003c') +
+          '</script>';
+        const html = (await page.text())
+          .replace(/<title>.*?<\/title>/, () => meta)
+          .replace('</head>', () => payload + '</head>');
+        return new Response(html, {
+          headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+        });
+      }
       const target = new URL(data.url);
       if (
         target.origin !== 'https://dev.carrottickets.com' ||

@@ -155,6 +155,8 @@ export class ApiClient {
   }
 
   partnerSite = {
+    availability: (slug:string) => this.request<{slug:string;available:boolean}>('/tickets/partner-site/availability?'+new URLSearchParams({slug})),
+    connect: (kind:'platform'|'custom',revision:number) => this.request<{name:string;active:boolean}>('/tickets/partner-site/connect/'+kind,{method:'POST',body:JSON.stringify({revision})}),
     read: () => this.request<import('@/features/partners/site').Workspace>('/tickets/partner-site'),
     save: (body: {draft: import('@/features/partners/site').Design; domain: string; slug: string; revision: number}) =>
       this.request<Omit<import('@/features/partners/site').Workspace, 'events'>>('/tickets/partner-site', {method:'PUT',body:JSON.stringify(body)}),

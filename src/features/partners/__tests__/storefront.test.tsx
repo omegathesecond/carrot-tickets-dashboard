@@ -1,9 +1,9 @@
+import { themes } from '../themes';
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Storefront } from '../Storefront';
 import {
   selectEvents,
-  chooseLanguage,
   languages,
   contrast,
   type Design,
@@ -40,11 +40,6 @@ const events = [
   },
 ];
 describe('partner previews', () => {
-  it('respects explicit choice, browser locale, then configured default', () => {
-    expect(chooseLanguage(translations, ['pt-MZ'], 'fr')).toBe('fr');
-    expect(chooseLanguage(translations, ['zh', 'pt-MZ'])).toBe('pt');
-    expect(chooseLanguage(translations, ['de'])).toBe('en');
-  });
   it('clears removed notes across languages', () =>
     expect(
       selectEvents(design, ['b']).translations.every((t) => !t.notes.length),
@@ -57,7 +52,13 @@ describe('partner previews', () => {
     'renders $language safely with the original currency',
     ({ language }) => {
       const html = renderToStaticMarkup(
-        <Storefront {...{ design, events, language }} onLanguage={() => {}} />,
+        <Storefront
+          events={events}
+          design={{
+            ...design,
+            translations: translations.filter((t) => t.language === language),
+          }}
+        />,
       );
       expect(html).toContain('ZAR');
       expect(html).toContain(languages[language][2]);
@@ -66,4 +67,50 @@ describe('partner previews', () => {
       expect(html).toContain(language === 'ar' ? 'dir="rtl"' : 'dir="ltr"');
     },
   );
+  it.each(themes)('shows %s in preview and live', (template) => {
+    const settings = {
+      ...design,
+      template,
+      email: 'demo@example.org',
+      showPrices: false,
+      sections: ['events', 'contact'] as Design['sections'],
+    };
+    const html = renderToStaticMarkup(
+      <Storefront events={events} design={settings} path="/p/demo" />,
+    );
+    expect(html).toContain('ps-' + template);
+    expect(html).toContain('/p/demo/go/a');
+    expect(html).toContain('mailto:demo@example.org');
+    expect(html).not.toContain('ZAR');
+    expect(html).not.toContain('ps-hero');
+    expect(
+      renderToStaticMarkup(<Storefront events={events} design={settings} />),
+    ).not.toContain('href=');
+  });
+  it('respects section order, hidden sold out events and escaped FAQs', () => {
+    const html = renderToStaticMarkup(
+      <Storefront
+        events={[{ ...events[0], soldOut: true }]}
+        design={{
+          ...design,
+          hideSoldOut: true,
+          sections: ['faq', 'events'],
+          translations: [
+            {
+              ...translations[0],
+              faq: [
+                { question: 'Directions', answer: '<script>test</script>' },
+              ],
+            },
+          ],
+        }}
+        path=""
+      />,
+    );
+    expect(html.indexOf('Directions')).toBeLessThan(
+      html.indexOf('Upcoming events'),
+    );
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('/go/a');
+  });
 });

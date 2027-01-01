@@ -1,3 +1,4 @@
+import type { Theme, Block } from './themes';
 export const languages = {
   en: [
     'English',
@@ -92,6 +93,8 @@ export type Language = keyof typeof languages;
 export type Copy = {
   language: Language;
   headline: string;
+  banner?: string;
+  faq?: { question: string; answer: string }[];
   intro: string;
   notes: { eventId: string; text: string }[];
 };
@@ -100,7 +103,21 @@ export type Design = {
   logo: string;
   cover: string;
   accent: string;
-  template: 'poster' | 'journal' | 'agenda';
+  template: Theme;
+  sections?: Block[];
+  font?: 'theme' | 'sans' | 'serif' | 'mono';
+  background?: 'theme' | 'light' | 'dark';
+  corners?: 'theme' | 'square' | 'soft' | 'round';
+  layout?: 'theme' | 'grid' | 'list';
+  whatsapp?: string;
+  instagram?: string;
+  email?: string;
+  showPrices?: boolean;
+  showSearch?: boolean;
+  showVenue?: boolean;
+  showCountry?: boolean;
+  showTimezone?: boolean;
+  hideSoldOut?: boolean;
   country: string;
   zone: string;
   eventIds: string[];
@@ -120,6 +137,8 @@ export type Listing = {
 export type Site = {
   slug: string;
   draft: Design;
+  live?: Design;
+  eventClicks?: Record<string, number>;
   domain: string;
   subdomain: string;
   revision: number;
@@ -137,21 +156,6 @@ export type Workspace = {
   events: Listing[];
   site: Site | null;
 };
-export function chooseLanguage(
-  copies: Copy[],
-  requested: string[],
-  explicit?: string | null,
-) {
-  const manual = copies.find((c) => c.language === explicit);
-  if (manual) return manual.language;
-  for (const locale of requested) {
-    const match = copies.find(
-      (c) => c.language === locale.split('-')[0].toLowerCase(),
-    );
-    if (match) return match.language;
-  }
-  return copies[0].language;
-}
 export function selectEvents(d: Design, eventIds: string[]): Design {
   return {
     ...d,
